@@ -82,7 +82,6 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             )}
           </p>
         </div>
-        {p.isPlaceholder && <span className="badge bg-amber-100 text-amber-800">Listing details coming soon</span>}
       </header>
 
       <div className="mt-6">
