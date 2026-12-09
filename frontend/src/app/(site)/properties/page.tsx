@@ -123,7 +123,7 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
             {results.length} apartment{results.length === 1 ? "" : "s"}
           </p>
           {results.length ? (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`grid gap-6 sm:grid-cols-2 md:gap-8 ${results.length >= 3 ? "xl:grid-cols-3" : ""}`}>
               {results.map((p, i) => (
                 <PropertyCard key={p.id} p={p} available={p.availableForDates} query={carry.toString()} priority={i < 2} />
               ))}

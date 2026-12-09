@@ -36,7 +36,7 @@ export function PropertyCard({
           <PropertyPhoto
             src={img?.url}
             alt={img?.alt || p.name}
-            sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+            sizes="(min-width:640px) 50vw, 100vw"
             priority={priority}
             className="transition-transform duration-700 group-hover:scale-[1.03]"
           />

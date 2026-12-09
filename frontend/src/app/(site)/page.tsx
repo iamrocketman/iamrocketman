@@ -131,7 +131,7 @@ export default async function HomePage() {
             </Link>
           </div>
           {featured.length ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`mt-10 grid gap-6 sm:grid-cols-2 md:gap-8 ${featured.length >= 3 ? "lg:grid-cols-3" : ""}`}>
               {featured.map((p, i) => (
                 <PropertyCard key={p.id} p={p} priority={i === 0} />
               ))}
