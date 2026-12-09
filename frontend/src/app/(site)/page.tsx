@@ -3,11 +3,11 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, CalendarCheck2, HandCoins, MapPin, MessageCircle, Plane, ShoppingBag, Star, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
 import { PropertyCard } from "@/components/site/PropertyCard";
-import { PropertyPhoto } from "@/components/site/PropertyPhoto";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
 import { apiGet, type AmenityDto, type PublicProperty, type ReviewDto } from "@/lib/api";
 import { getSettings, whatsappLink } from "@/lib/settings";
+import { formatBDT } from "@/lib/pricing";
 
 const WHY = [
   { icon: HandCoins, title: "Clear prices in BDT", text: "Nightly rate and any cleaning fee shown up front. The total is calculated before you send a request." },
@@ -31,8 +31,18 @@ export default async function HomePage() {
   const amenities = allAmenities.slice(0, 12);
   const featuredOnly = properties.filter((p) => p.isFeatured);
   const featured = (featuredOnly.length ? featuredOnly : properties).slice(0, 3);
-  const heroImages = properties.flatMap((p) => p.images.map((i) => ({ ...i, name: p.name }))).slice(0, 3);
   const wa = whatsappLink(settings.whatsapp);
+
+  // Photos come from the real listings; pick by their descriptions, fall back to the first photos.
+  const photos = properties.flatMap((p) => p.images.map((i) => ({ url: i.url, alt: i.alt || p.name })));
+  const pick = (re: RegExp) => photos.find((i) => re.test(i.alt));
+  const heroImg = pick(/^lake/i) ?? photos[0];
+  const ctaImg = pick(/living room/i) ?? photos[1] ?? heroImg;
+  const around = [pick(/walking path/i), pick(/balcony with green/i), pick(/lake view/i), pick(/building/i)]
+    .filter((i): i is { url: string; alt: string } => !!i && i.url !== heroImg?.url)
+    .slice(0, 3);
+  const prices = properties.map((p) => Number(p.nightlyPrice)).filter((n) => n > 0);
+  const fromPrice = prices.length ? Math.min(...prices) : null;
 
   const faqLd = {
     "@context": "https://schema.org",
@@ -40,63 +50,70 @@ export default async function HomePage() {
     mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
 
+  const facts = [
+    { k: String(properties.length || 2), v: `furnished apartment${properties.length === 1 ? "" : "s"} in Uttara` },
+    ...(fromPrice ? [{ k: formatBDT(fromPrice), v: "a night, all prices in taka" }] : []),
+    { k: "Minutes", v: "from Shahjalal International Airport" },
+    { k: "Pay later", v: "only after we confirm your dates" },
+  ];
+
   return (
     <>
-      {/* HERO */}
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-brand/5 blur-3xl" aria-hidden />
-        <div className="container-page grid items-center gap-12 pb-16 pt-10 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:pb-24">
-          <div className="animate-fade-up">
-            <p className="eyebrow">Furnished apartments · Uttara, Dhaka</p>
-            <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-6xl">
-              Find Your Perfect Stay in <span className="text-brand">Dhaka.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-charcoal/70">
-              Stay Comfortably. Feel at Home. Comfortable, fully furnished apartments in Uttara — book directly with the owner.
-            </p>
-            <div className="relative mt-8 max-w-2xl">
-              {/* soft colour behind the frosted search bar */}
-              <div className="pointer-events-none absolute -left-6 -top-8 size-44 rounded-full bg-brand/25 blur-3xl" aria-hidden />
-              <div className="pointer-events-none absolute right-10 -bottom-10 size-48 rounded-full bg-amber-300/40 blur-3xl" aria-hidden />
-              <div className="pointer-events-none absolute left-1/3 top-2 h-20 w-56 rounded-full bg-rose-300/30 blur-2xl" aria-hidden />
-              <div className="relative">
-                <SearchBar />
-              </div>
+      {/* HERO: full photo, headline and search on top */}
+      <section className="px-2 pt-2 sm:px-4">
+        <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-charcoal md:rounded-[2.5rem]">
+          {heroImg && (
+            // Taller than the frame on phones and anchored to the top, so a caption printed along the
+            // bottom edge of a photo stays out of view.
+            <div className="absolute inset-x-0 top-0 -z-20 h-[132%] md:h-full">
+              <Image src={heroImg.url} alt={heroImg.alt} fill priority sizes="100vw" className="animate-hero-zoom object-cover object-top md:object-[center_38%]" />
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-charcoal/70">
-              <span className="flex items-center gap-1.5"><BadgeCheck className="size-4 text-brand" aria-hidden /> Request now, pay after confirmation</span>
-              <span className="flex items-center gap-1.5"><CalendarCheck2 className="size-4 text-brand" aria-hidden /> Synced with Airbnb</span>
+          )}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/0" aria-hidden />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/40 via-black/10 to-transparent" aria-hidden />
+          {/* phones: the text covers most of the photo, so darken it evenly for contrast */}
+          <div className="absolute inset-0 -z-10 bg-black/30 md:hidden" aria-hidden />
+          <div className="container-page flex min-h-[600px] flex-col justify-end pb-6 pt-28 sm:min-h-[680px] md:pb-10 lg:min-h-[740px]">
+            <div className="animate-fade-up">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/80">
+                <span className="h-px w-8 bg-white/60" aria-hidden /> Furnished apartments · Uttara, Dhaka
+              </p>
+              <h1 className="mt-5 max-w-4xl text-[2.6rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-[5.25rem]">
+                Stay comfortably.
+                <br />
+                <span className="accent font-normal text-[#f5d9c8]">Feel at home.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+                Calm, fully furnished apartments in green, lakeside Uttara, minutes from the airport. Book directly with the owner.
+              </p>
             </div>
-          </div>
-
-          <div className="relative animate-fade-up [animation-delay:120ms]">
-            <div className="grid h-[420px] grid-cols-5 grid-rows-2 gap-3 sm:h-[520px]">
-              <div className="relative col-span-3 row-span-2 overflow-hidden rounded-[2rem] shadow-float">
-                <PropertyPhoto src={heroImages[0]?.url} alt={heroImages[0]?.alt || "Lakeview Stay apartment"} sizes="(min-width:1024px) 30vw, 60vw" priority />
-              </div>
-              <div className="relative col-span-2 overflow-hidden rounded-[2rem]">
-                {heroImages[1] ? (
-                  <PropertyPhoto src={heroImages[1].url} alt={heroImages[1].alt || heroImages[1].name} sizes="20vw" />
-                ) : (
-                  <div className="flex h-full flex-col justify-end bg-charcoal p-5 text-white">
-                    <p className="font-display text-3xl font-extrabold">{properties.length || 2}</p>
-                    <p className="text-sm text-white/70">furnished apartment{properties.length === 1 ? "" : "s"} in Uttara</p>
-                  </div>
-                )}
-              </div>
-              <div className="relative col-span-2 overflow-hidden rounded-[2rem]">
-                {heroImages[2] ? (
-                  <PropertyPhoto src={heroImages[2].url} alt={heroImages[2].alt || heroImages[2].name} sizes="20vw" />
-                ) : (
-                  <div className="flex h-full flex-col justify-end bg-brand p-5 text-white">
-                    <Plane className="mb-auto size-7" aria-hidden />
-                    <p className="font-display text-lg font-bold leading-tight">Close to Hazrat Shahjalal International Airport</p>
-                  </div>
-                )}
-              </div>
+            <div className="on-photo relative mt-8 max-w-3xl animate-fade-up [animation-delay:120ms]">
+              <SearchBar />
             </div>
+            <ul className="mt-5 flex flex-wrap gap-2 text-[13px] font-medium text-white/90">
+              {[
+                { icon: BadgeCheck, t: "Request now, pay after confirmation" },
+                { icon: CalendarCheck2, t: "Calendar synced with Airbnb" },
+              ].map(({ icon: Icon, t }) => (
+                <li key={t} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur-md">
+                  <Icon className="size-4" aria-hidden /> {t}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
+      </section>
+
+      {/* FACTS */}
+      <section aria-label="At a glance" className="container-page">
+        <dl className="mt-6 grid grid-cols-2 gap-y-6 rounded-[1.75rem] border border-line bg-white px-5 py-6 shadow-card md:mt-8 md:grid-cols-4 md:divide-x md:divide-line md:px-2">
+          {facts.map(({ k, v }) => (
+            <div key={v} className="flex flex-col px-2 md:px-6">
+              <dt className="order-last mt-1 text-[13px] leading-snug text-charcoal/60">{v}</dt>
+              <dd className="font-display text-2xl font-extrabold tracking-tight text-charcoal md:text-3xl">{k}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {/* FEATURED */}
@@ -105,7 +122,9 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">Our apartments</p>
-              <h2 id="featured-h" className="mt-2 text-3xl font-extrabold md:text-4xl">Featured stays</h2>
+              <h2 id="featured-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
+                Homes worth <span className="accent font-normal text-brand">coming back to</span>
+              </h2>
             </div>
             <Link href="/properties" className="group flex items-center gap-1.5 font-semibold text-brand">
               See all apartments <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
@@ -123,24 +142,78 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* AROUND: neighbourhood photos */}
+      {around.length >= 2 && (
+        <section className="pb-16 md:pb-24" aria-labelledby="around-h">
+          <div className="container-page grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <div>
+              <p className="eyebrow">The neighbourhood</p>
+              <h2 id="around-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
+                Green, quiet <span className="accent font-normal text-brand">and close to everything</span>
+              </h2>
+              <p className="mt-5 max-w-lg leading-relaxed text-charcoal/70">
+                Uttara is one of Dhaka&apos;s calmest areas: lakes, tree-lined walking paths and leafy balconies, with cafés, bakeries and
+                supermarkets a short walk away.
+              </p>
+              <ul className="mt-8 space-y-4">
+                {[
+                  { icon: Plane, t: "Hazrat Shahjalal International Airport", d: "A short drive away" },
+                  { icon: Utensils, t: "Cafés and restaurants", d: "Several within a few minutes' walk" },
+                  { icon: ShoppingBag, t: "Supermarkets", d: "Everyday shopping close by" },
+                ].map(({ icon: Icon, t, d }) => (
+                  <li key={t} className="flex items-center gap-4">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block font-semibold">{t}</span>
+                      <span className="block text-sm text-charcoal/60">{d}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid h-[420px] grid-cols-2 grid-rows-2 gap-3 sm:h-[520px]">
+              {around.map((img, i) => (
+                <figure
+                  key={img.url}
+                  className={`group relative overflow-hidden rounded-[1.75rem] ${i === 0 ? "row-span-2" : ""} ${around.length === 2 && i === 1 ? "row-span-2" : ""}`}
+                >
+                  <Image src={img.url} alt={img.alt} fill sizes="(min-width:1024px) 28vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4 pt-10 text-sm font-medium text-white">
+                    {img.alt}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* WHY */}
       <section id="why" className="scroll-mt-24 bg-white py-16 md:py-24" aria-labelledby="why-h">
-        <div className="container-page">
-          <div className="max-w-2xl">
+        <div className="container-page grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-28 lg:self-start">
             <p className="eyebrow">Why Lakeview Stay</p>
-            <h2 id="why-h" className="mt-2 text-3xl font-extrabold md:text-4xl">A simple, trustworthy way to stay in Dhaka</h2>
+            <h2 id="why-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
+              A simple, <span className="accent font-normal text-brand">trustworthy</span> way to stay in Dhaka
+            </h2>
+            <p className="mt-5 max-w-md leading-relaxed text-charcoal/70">No agents and no surprises: you deal with the people who look after the apartment.</p>
           </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {WHY.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-3xl bg-ivory p-6">
-                <span className="grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">
-                  <Icon className="size-6" aria-hidden />
+          <ol className="divide-y divide-line border-y border-line">
+            {WHY.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="grid grid-cols-[auto_1fr] gap-x-5 py-7 sm:grid-cols-[4rem_1fr_auto] sm:items-start">
+                <span className="accent text-3xl text-brand/70 sm:text-4xl" aria-hidden>
+                  {String(i + 1).padStart(2, "0")}
                 </span>
-                <h3 className="mt-5 text-lg font-bold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-charcoal/70">{text}</p>
-              </div>
+                <div>
+                  <h3 className="text-lg font-bold md:text-xl">{title}</h3>
+                  <p className="mt-2 max-w-xl leading-relaxed text-charcoal/70">{text}</p>
+                </div>
+                <Icon className="hidden size-6 text-charcoal/30 sm:block" aria-hidden />
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
@@ -150,13 +223,13 @@ export default async function HomePage() {
           <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
             <div>
               <p className="eyebrow">Amenities & facilities</p>
-              <h2 id="amen-h" className="mt-2 text-3xl font-extrabold md:text-4xl">Everything you need for a comfortable stay</h2>
+              <h2 id="amen-h" className="mt-3 text-3xl font-extrabold md:text-5xl">Everything you need for a <span className="accent font-normal text-brand">comfortable stay</span></h2>
               <p className="mt-4 text-charcoal/70">Facilities vary by apartment — each listing shows exactly what&apos;s included.</p>
             </div>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {amenities.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 text-sm font-medium">
-                  <AmenityIcon name={a.icon} className="size-5 text-brand" />
+                  <AmenityIcon name={a.icon} className="size-5 shrink-0 text-brand" />
                   {a.name}
                 </li>
               ))}
@@ -170,7 +243,7 @@ export default async function HomePage() {
         <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="eyebrow text-brand-soft">Location</p>
-            <h2 id="loc-h" className="mt-2 text-3xl font-extrabold md:text-4xl">Based in Uttara, Dhaka</h2>
+            <h2 id="loc-h" className="mt-3 text-3xl font-extrabold md:text-5xl">Based in <span className="accent font-normal text-[#f5d9c8]">Uttara, Dhaka</span></h2>
             <p className="mt-4 max-w-lg leading-relaxed text-white/70">
               Uttara is a planned residential area in the north of Dhaka, convenient for the airport and with everyday shops and restaurants nearby. The exact address is shared after your booking is confirmed.
             </p>
@@ -205,7 +278,7 @@ export default async function HomePage() {
         <section className="py-16 md:py-24" aria-labelledby="rev-h">
           <div className="container-page">
             <p className="eyebrow">Guest reviews</p>
-            <h2 id="rev-h" className="mt-2 text-3xl font-extrabold md:text-4xl">What our guests say</h2>
+            <h2 id="rev-h" className="mt-3 text-3xl font-extrabold md:text-5xl">What our guests say</h2>
             <div className="mt-10 grid gap-6 md:grid-cols-3">
               {reviews.map((r) => (
                 <figure key={r.id} className="card flex flex-col p-7">
@@ -232,7 +305,7 @@ export default async function HomePage() {
         <div className="container-page grid gap-10 lg:grid-cols-[1fr_2fr]">
           <div>
             <p className="eyebrow">FAQ</p>
-            <h2 id="faq-h" className="mt-2 text-3xl font-extrabold md:text-4xl">Good to know</h2>
+            <h2 id="faq-h" className="mt-3 text-3xl font-extrabold md:text-5xl">Good to <span className="accent font-normal text-brand">know</span></h2>
             <p className="mt-4 text-charcoal/70">Can&apos;t find your answer? We&apos;re happy to help.</p>
             {wa && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-dark mt-6">
@@ -247,14 +320,26 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="py-16 md:py-20">
         <div className="container-page">
-          <div className="relative overflow-hidden rounded-[2.5rem] bg-brand px-8 py-14 text-white md:px-16">
-            <Image src="/brand/symbol-white-256.png" alt="" width={256} height={256} className="pointer-events-none absolute -bottom-10 -right-6 opacity-15" aria-hidden />
-            <h2 className="max-w-xl text-3xl font-extrabold md:text-4xl">Ready for a comfortable stay in Dhaka?</h2>
-            <p className="mt-3 max-w-lg text-white/80">Check live availability and send your request in under two minutes.</p>
-            <Link href="/properties" className="btn mt-8 bg-white text-charcoal hover:bg-ivory">
-              Browse apartments <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            <p className="mt-6 flex items-center gap-1.5 text-sm text-white/70">
+          <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-charcoal px-7 py-16 text-white md:px-16 md:py-20">
+            {ctaImg && <Image src={ctaImg.url} alt="" fill sizes="100vw" className="-z-20 object-cover" aria-hidden />}
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/60 to-black/20" aria-hidden />
+            <Image src="/brand/symbol-white-256.png" alt="" width={256} height={256} className="pointer-events-none absolute -bottom-10 -right-6 -z-10 opacity-10" aria-hidden />
+            <p className="eyebrow text-white/70">Book direct</p>
+            <h2 className="mt-3 max-w-2xl text-3xl font-extrabold md:text-5xl">
+              Ready for a <span className="accent font-normal text-[#f5d9c8]">comfortable stay</span> in Dhaka?
+            </h2>
+            <p className="mt-4 max-w-lg text-white/80">Check live availability and send your request in under two minutes. You only pay once we confirm.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/properties" className="btn btn-primary">
+                Browse apartments <ArrowRight className="size-4" aria-hidden />
+              </Link>
+              {wa && (
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="btn bg-white/10 text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/20">
+                  <MessageCircle className="size-4" aria-hidden /> WhatsApp us
+                </a>
+              )}
+            </div>
+            <p className="mt-8 flex items-center gap-1.5 text-sm text-white/70">
               <MapPin className="size-4" aria-hidden /> {settings.address}
             </p>
           </div>
