@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
 import { HeroSlideshow } from "@/components/site/HeroSlideshow";
-import { RoomCarousel } from "@/components/site/RoomCarousel";
+import { RoomCarousel, type CarouselApartment } from "@/components/site/RoomCarousel";
 import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
@@ -49,9 +49,18 @@ export default async function HomePage() {
     .filter((i) => i.url !== heroUrl)
     .slice(0, 3);
 
-  // Inside the apartments: rooms for the carousel, alternating between apartments.
-  const roomsBy = properties.map((p) => photos.filter((i) => i.slug === p.slug && /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom/i.test(i.alt)));
-  const rooms = Array.from({ length: Math.max(0, ...roomsBy.map((r) => r.length)) }, (_, n) => roomsBy.map((r) => r[n])).flat().filter((x): x is Photo => !!x);
+  // Inside the apartments: each apartment's room photos, shown apartment by apartment.
+  const roomGroups: CarouselApartment[] = featured.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    location: shortLocation(p),
+    price: formatBDT(Number(p.nightlyPrice)),
+    facts: [`${p.bedrooms} bedrooms`, `${p.maxGuests} guests`, p.sizeSqft ? `${p.sizeSqft.toLocaleString("en-IN")} sq ft` : ""].filter(Boolean).join(" · "),
+    photos: p.images
+      .filter((i) => /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom/i.test(i.alt))
+      .slice(0, 12)
+      .map((i) => ({ url: i.url, alt: i.alt })),
+  }));
 
   // Walking-distance cards ("La Mirchi cafe, 30 seconds' walk").
   const nearby = photos
@@ -131,7 +140,7 @@ export default async function HomePage() {
       </section>
 
       {/* INSIDE: auto-rotating carousel of real room photos */}
-      {rooms.length >= 3 && (
+      {roomGroups.some((g) => g.photos.length >= 3) && (
         <section className="overflow-hidden py-16 md:py-24" aria-labelledby="inside-h">
           <div className="container-page reveal flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -140,10 +149,10 @@ export default async function HomePage() {
                 Rooms you&apos;ll <span className="accent font-normal text-brand">want to stay in</span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is of our own apartments. Swipe, or let it play.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Two apartments, every photo our own. Pick one, or let the tour play through both.</p>
           </div>
           <div className="mt-10">
-            <RoomCarousel photos={rooms.slice(0, 18)} />
+            <RoomCarousel apartments={roomGroups} />
           </div>
         </section>
       )}
