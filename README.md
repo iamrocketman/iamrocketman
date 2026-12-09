@@ -249,7 +249,7 @@ fly ssh console -C "lakeviewstay-api seed"                 # once
 fly ssh console -C "sh -c 'ADMIN_EMAIL=you@… ADMIN_PASSWORD=… lakeviewstay-api create-admin'"
 ```
 
-**Railway:** create a service from `backend/` (it uses `backend/Dockerfile` and `railway.json`), add the same variables, and keep **one replica**. If you scale out, set `DISABLE_SCHEDULER=1` on all but one replica, although the advisory lock already prevents overlapping syncs. Run the `seed` and `create-admin` commands once from the Railway shell.
+**Railway (website + API + database in one project):** follow [docs/RAILWAY.md](docs/RAILWAY.md). Each part has its own `railway.json` (`backend/` and `frontend/`), the website reaches the API over Railway's private network, and the API listens on IPv6 and IPv4 for that.
 
 Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
 
