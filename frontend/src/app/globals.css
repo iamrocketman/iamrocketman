@@ -23,6 +23,11 @@
 
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-hero-zoom: hero-zoom 14s ease-out both;
+  --animate-kenburns: kenburns 9s ease-out both;
+  @keyframes kenburns {
+    from { transform: scale(1.12) translate3d(1.5%, 1%, 0); }
+    to { transform: scale(1.02) translate3d(0, 0, 0); }
+  }
   @keyframes hero-zoom {
     from { transform: scale(1.08); }
     to { transform: scale(1); }
@@ -33,8 +38,31 @@
   }
 }
 
+/* ---- landing page motion ---- */
+@keyframes marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+.marquee-track { display: flex; width: max-content; gap: 1rem; animation: marquee var(--marquee-speed, 70s) linear infinite; }
+.marquee-track.reverse { animation-direction: reverse; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+.marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+
+/* Horizontal scroller that starts in line with .container-page but runs to the screen edge. */
+.bleed-x { --bleed: max(1.25rem, calc((100% - 80rem) / 2 + 1.25rem)); padding-inline: var(--bleed); scroll-padding-inline: var(--bleed); }
+@media (min-width: 768px) { .bleed-x { --bleed: max(2rem, calc((100% - 80rem) / 2 + 2rem)); } }
+
+@keyframes reveal-up { from { opacity: 0; transform: translate3d(0, 48px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes parallax-y { from { transform: translate3d(0, -14%, 0) scale(1.1); } to { transform: translate3d(0, 14%, 0) scale(1.1); } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Scroll-driven: elements rise in as they enter the screen. Browsers without support just show them. */
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  .parallax { animation: parallax-y linear both; animation-timeline: view(); animation-range: cover; }
+  .grow-x { transform-origin: left; animation: grow-x linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-hero-zoom, .animate-fade-up { animation: none !important; }
+  .animate-hero-zoom, .animate-fade-up, .animate-kenburns, .reveal, .parallax, .grow-x { animation: none !important; }
+  .marquee-track { animation: none !important; }
+  .marquee { overflow-x: auto; }
 }
 
 @layer base {

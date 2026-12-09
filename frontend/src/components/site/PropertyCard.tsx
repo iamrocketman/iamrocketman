@@ -6,7 +6,7 @@ import { AmenityIcon } from "../icons";
 import { PropertyPhoto } from "./PropertyPhoto";
 
 /** Card-length location: drop house/road numbers and the country ("Sector 10, Uttara, Dhaka"). */
-function shortLocation(p: PublicProperty) {
+export function shortLocation(p: PublicProperty) {
   const parts = (p.approxLocation || "")
     .split(",")
     .map((x) => x.trim())

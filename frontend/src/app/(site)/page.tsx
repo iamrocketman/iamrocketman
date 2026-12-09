@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, CalendarCheck2, HandCoins, MapPin, MessageCircle, Plane, ShoppingBag, Star, Utensils } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
-import { PropertyCard } from "@/components/site/PropertyCard";
+import { HeroSlideshow } from "@/components/site/HeroSlideshow";
+import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
 import { apiGet, type AmenityDto, type PublicProperty, type ReviewDto } from "@/lib/api";
@@ -33,14 +34,34 @@ export default async function HomePage() {
   const featured = (featuredOnly.length ? featuredOnly : properties).slice(0, 3);
   const wa = whatsappLink(settings.whatsapp);
 
-  // Photos come from the real listings; pick by their descriptions, fall back to the first photos.
-  const photos = properties.flatMap((p) => p.images.map((i) => ({ url: i.url, alt: i.alt || p.name })));
+  // Every picture on this page is a real listing photo, chosen by its description.
+  type Photo = { url: string; alt: string; slug: string; name: string };
+  const photos: Photo[] = properties.flatMap((p) => p.images.map((i) => ({ url: i.url, alt: i.alt || p.name, slug: p.slug, name: p.name })));
   const pick = (re: RegExp) => photos.find((i) => re.test(i.alt));
-  const heroImg = pick(/^lake/i) ?? photos[0];
-  const ctaImg = pick(/living room/i) ?? photos[1] ?? heroImg;
-  const around = [pick(/walking path/i), pick(/balcony with green/i), pick(/lake view/i), pick(/building/i)]
-    .filter((i): i is { url: string; alt: string } => !!i && i.url !== heroImg?.url)
+  const uniq = (list: (Photo | undefined)[]) => list.filter((x, n, a): x is Photo => !!x && a.findIndex((y) => y?.url === x.url) === n);
+
+  const slides = uniq([pick(/^lake/i) ?? photos[0], pick(/balcony with green/i), pick(/^living room/i), pick(/^dining/i), pick(/^master bedroom/i)]).slice(0, 5);
+  const heroUrl = slides[0]?.url;
+  const ctaImg = pick(/living room with smart tv/i) ?? pick(/living room/i) ?? photos[1];
+  const statementImg = pick(/balcony with desk/i) ?? pick(/view from the balcony/i) ?? pick(/balcony/i) ?? slides[0];
+  const around = uniq([pick(/walking path/i), pick(/balcony with green/i), pick(/lake view/i), pick(/building/i)])
+    .filter((i) => i.url !== heroUrl)
     .slice(0, 3);
+
+  // Inside the apartments: a two-row ribbon of rooms.
+  const rooms = photos.filter((i) => /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom|smart tv/i.test(i.alt));
+  const rowA = rooms.filter((_, n) => n % 2 === 0).slice(0, 12);
+  const rowB = rooms.filter((_, n) => n % 2 === 1).slice(0, 12);
+
+  // Walking-distance cards ("La Mirchi cafe, 30 seconds' walk").
+  const nearby = photos
+    .filter((i) => /walk$|from the airport/i.test(i.alt))
+    .map((i) => {
+      const [title, ...rest] = i.alt.split(",");
+      return { ...i, title: rest.length ? title.trim() : i.alt, badge: rest.join(",").trim() };
+    });
+  const nearbyHome = nearby[0]?.name;
+
   const prices = properties.map((p) => Number(p.nightlyPrice)).filter((n) => n > 0);
   const fromPrice = prices.length ? Math.min(...prices) : null;
 
@@ -59,31 +80,24 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* HERO: full photo, headline and search on top */}
+      {/* HERO: cross-fading photos, headline and search */}
       <section className="px-2 pt-2 sm:px-4">
         <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-charcoal md:rounded-[2.5rem]">
-          {heroImg && (
-            // Taller than the frame on phones and anchored to the top, so a caption printed along the
-            // bottom edge of a photo stays out of view.
-            <div className="absolute inset-x-0 top-0 -z-20 h-[132%] md:h-full">
-              <Image src={heroImg.url} alt={heroImg.alt} fill priority sizes="100vw" className="animate-hero-zoom object-cover object-top md:object-[center_38%]" />
-            </div>
-          )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/0" aria-hidden />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/40 via-black/10 to-transparent" aria-hidden />
-          {/* phones: the text covers most of the photo, so darken it evenly for contrast */}
+          <HeroSlideshow slides={slides.map(({ url, alt }) => ({ url, alt }))} />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-black/10" aria-hidden />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/10 to-transparent" aria-hidden />
           <div className="absolute inset-0 -z-10 bg-black/30 md:hidden" aria-hidden />
-          <div className="container-page flex min-h-[600px] flex-col justify-end pb-6 pt-28 sm:min-h-[680px] md:pb-10 lg:min-h-[740px]">
+          <div className="container-page flex min-h-[640px] flex-col justify-end pb-6 pt-28 sm:min-h-[700px] md:pb-10 lg:min-h-[clamp(680px,calc(100svh-6rem),900px)]">
             <div className="animate-fade-up">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/80">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/85">
                 <span className="h-px w-8 bg-white/60" aria-hidden /> Furnished apartments · Uttara, Dhaka
               </p>
-              <h1 className="mt-5 max-w-4xl text-[2.6rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-[5.25rem]">
+              <h1 className="mt-5 max-w-4xl text-[2.75rem] font-extrabold leading-[0.98] text-white sm:text-7xl lg:text-[6.25rem]">
                 Stay comfortably.
                 <br />
                 <span className="accent font-normal text-[#f5d9c8]">Feel at home.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
                 Calm, fully furnished apartments in green, lakeside Uttara, minutes from the airport. Book directly with the owner.
               </p>
             </div>
@@ -106,7 +120,7 @@ export default async function HomePage() {
 
       {/* FACTS */}
       <section aria-label="At a glance" className="container-page">
-        <dl className="mt-6 grid grid-cols-2 gap-y-6 rounded-[1.75rem] border border-line bg-white px-5 py-6 shadow-card md:mt-8 md:grid-cols-4 md:divide-x md:divide-line md:px-2">
+        <dl className="reveal mt-6 grid grid-cols-2 gap-y-6 rounded-[1.75rem] border border-line bg-white px-5 py-6 shadow-card md:mt-8 md:grid-cols-4 md:divide-x md:divide-line md:px-2">
           {facts.map(({ k, v }) => (
             <div key={v} className="flex flex-col px-2 md:px-6">
               <dt className="order-last mt-1 text-[13px] leading-snug text-charcoal/60">{v}</dt>
@@ -116,10 +130,54 @@ export default async function HomePage() {
         </dl>
       </section>
 
-      {/* FEATURED */}
-      <section className="py-16 md:py-24" aria-labelledby="featured-h">
+      {/* INSIDE: two moving rows of real room photos */}
+      {rowA.length >= 4 && (
+        <section className="overflow-hidden py-16 md:py-24" aria-labelledby="inside-h">
+          <div className="container-page reveal flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Take a look inside</p>
+              <h2 id="inside-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
+                Rooms you&apos;ll <span className="accent font-normal text-brand">want to stay in</span>
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is of our own apartments. Tap one to open that apartment.</p>
+          </div>
+          <div className="mt-10 space-y-4">
+            {[rowA, rowB].filter((r) => r.length >= 3).map((row, r) => (
+              <div key={r} className="marquee">
+                <ul className={`marquee-track ${r === 1 ? "reverse" : ""}`} style={{ ["--marquee-speed" as string]: `${70 + r * 15}s` }}>
+                  {[...row, ...row].map((img, n) => (
+                    <li key={`${img.url}-${n}`} aria-hidden={n >= row.length} className="shrink-0">
+                      <Link
+                        href={`/properties/${img.slug}`}
+                        tabIndex={n >= row.length ? -1 : undefined}
+                        className={`group relative block h-52 overflow-hidden rounded-[1.5rem] md:h-72 ${n % 3 === 0 ? "w-72 md:w-[26rem]" : n % 3 === 1 ? "w-52 md:w-72" : "w-64 md:w-[22rem]"}`}
+                      >
+                        <Image src={img.url} alt={img.alt} fill sizes="(min-width:768px) 420px, 290px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" aria-hidden />
+                        <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 text-white">
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold">{img.alt}</span>
+                            <span className="block truncate text-xs text-white/75">{img.name}</span>
+                          </span>
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                            <ArrowUpRight className="size-4" aria-hidden />
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* APARTMENTS: one large showcase per apartment */}
+      <section className="pb-16 md:pb-24" aria-labelledby="featured-h">
         <div className="container-page">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="reveal flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">Our apartments</p>
               <h2 id="featured-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
@@ -131,10 +189,81 @@ export default async function HomePage() {
             </Link>
           </div>
           {featured.length ? (
-            <div className={`mt-10 grid gap-6 sm:grid-cols-2 md:gap-8 ${featured.length >= 3 ? "lg:grid-cols-3" : ""}`}>
-              {featured.map((p, i) => (
-                <PropertyCard key={p.id} p={p} priority={i === 0} />
-              ))}
+            <div className="mt-12 space-y-16 md:space-y-28">
+              {featured.map((p, i) => {
+                const imgs = p.images;
+                const side = uniq([
+                  imgs.map((x) => ({ url: x.url, alt: x.alt || p.name, slug: p.slug, name: p.name })).find((x) => /^dining/i.test(x.alt)),
+                  imgs.map((x) => ({ url: x.url, alt: x.alt || p.name, slug: p.slug, name: p.name })).find((x) => /bedroom/i.test(x.alt)),
+                  ...imgs.slice(1, 3).map((x) => ({ url: x.url, alt: x.alt || p.name, slug: p.slug, name: p.name })),
+                ]).filter((x) => x.url !== imgs[0]?.url).slice(0, 2);
+                const stats = [
+                  { icon: BedDouble, n: p.bedrooms, l: p.bedrooms === 1 ? "Bedroom" : "Bedrooms" },
+                  { icon: Bath, n: p.bathrooms, l: p.bathrooms === 1 ? "Bath" : "Baths" },
+                  { icon: Users, n: p.maxGuests, l: "Guests" },
+                  ...(p.sizeSqft ? [{ icon: Ruler, n: p.sizeSqft.toLocaleString("en-IN"), l: "Sq ft" }] : []),
+                ];
+                return (
+                  <article key={p.id} className="reveal grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+                    <Link
+                      href={`/properties/${p.slug}`}
+                      className={`group grid h-[360px] grid-cols-3 grid-rows-2 gap-3 sm:h-[460px] lg:h-[560px] ${i % 2 ? "lg:order-last" : ""}`}
+                      aria-label={`View ${p.name}`}
+                    >
+                      <div className={`relative overflow-hidden rounded-[2rem] ${side.length ? "col-span-2 row-span-2" : "col-span-3 row-span-2"}`}>
+                        {imgs[0] && (
+                          <Image src={imgs[0].url} alt={imgs[0].alt || p.name} fill sizes="(min-width:1024px) 40vw, 66vw" priority={i === 0} className="object-cover transition-transform duration-1000 group-hover:scale-105" />
+                        )}
+                        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-sm font-bold text-charcoal shadow-card backdrop-blur">
+                          {formatBDT(Number(p.nightlyPrice))} <span className="font-medium text-charcoal/60">/ night</span>
+                        </span>
+                      </div>
+                      {side.map((x) => (
+                        <div key={x.url} className="relative overflow-hidden rounded-[1.5rem]">
+                          <Image src={x.url} alt={x.alt} fill sizes="(min-width:1024px) 18vw, 33vw" className="object-cover transition-transform duration-1000 group-hover:scale-110" />
+                        </div>
+                      ))}
+                    </Link>
+                    <div className="relative">
+                      <span className="accent pointer-events-none absolute -top-14 right-0 text-[7rem] leading-none text-brand/10 md:-top-20 md:text-[10rem]" aria-hidden>
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.14em] text-brand">
+                        <MapPin className="size-4" aria-hidden /> {shortLocation(p)}
+                      </p>
+                      <h3 className="mt-3 text-3xl font-extrabold leading-tight md:text-[2.75rem]">{p.name}</h3>
+                      {p.summary && <p className="mt-4 max-w-lg leading-relaxed text-charcoal/70">{p.summary}</p>}
+                      <dl className="mt-7 grid max-w-lg grid-cols-4 gap-2">
+                        {stats.map(({ icon: Icon, n, l }) => (
+                          <div key={l} className="rounded-2xl bg-white px-2 py-3 text-center shadow-card">
+                            <Icon className="mx-auto size-5 text-brand" aria-hidden />
+                            <dd className="mt-1.5 font-display text-lg font-extrabold">{n}</dd>
+                            <dt className="text-[11px] text-charcoal/55">{l}</dt>
+                          </div>
+                        ))}
+                      </dl>
+                      {p.amenities.length > 0 && (
+                        <ul className="mt-6 flex max-w-lg flex-wrap gap-2" aria-label="Amenities">
+                          {p.amenities.slice(0, 6).map((a) => (
+                            <li key={a.id} className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium">
+                              <AmenityIcon name={a.icon} className="size-3.5 shrink-0 text-brand" /> {a.name}
+                            </li>
+                          ))}
+                          {p.amenities.length > 6 && <li className="px-1 py-1.5 text-xs font-semibold text-charcoal/50">+{p.amenities.length - 6} more</li>}
+                        </ul>
+                      )}
+                      <div className="mt-8 flex flex-wrap items-center gap-3">
+                        <Link href={`/properties/${p.slug}`} className="btn btn-dark">
+                          Explore the apartment <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                        <Link href={`/properties/${p.slug}#book`} className="btn btn-ghost">
+                          Check dates
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <p className="mt-10 rounded-2xl border border-dashed border-line bg-white p-10 text-center text-slate">New apartments are being added. Please check back soon.</p>
@@ -142,11 +271,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* AROUND: neighbourhood photos */}
+      {/* NEIGHBOURHOOD */}
       {around.length >= 2 && (
-        <section className="pb-16 md:pb-24" aria-labelledby="around-h">
+        <section className="bg-white py-16 md:py-24" aria-labelledby="around-h">
           <div className="container-page grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-            <div>
+            <div className="reveal">
               <p className="eyebrow">The neighbourhood</p>
               <h2 id="around-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
                 Green, quiet <span className="accent font-normal text-brand">and close to everything</span>
@@ -173,7 +302,7 @@ export default async function HomePage() {
                 ))}
               </ul>
             </div>
-            <div className="grid h-[420px] grid-cols-2 grid-rows-2 gap-3 sm:h-[520px]">
+            <div className="reveal grid h-[420px] grid-cols-2 grid-rows-2 gap-3 sm:h-[540px]">
               {around.map((img, i) => (
                 <figure
                   key={img.url}
@@ -187,13 +316,69 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
+
+          {/* Walking distances, swipeable */}
+          {nearby.length >= 3 && (
+            <div className="mt-16 md:mt-24">
+              <div className="container-page reveal flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="eyebrow">A short walk away</p>
+                  <h3 className="mt-3 text-2xl font-extrabold md:text-4xl">
+                    Around <span className="accent font-normal text-brand">{nearbyHome}</span>
+                  </h3>
+                </div>
+                <p className="flex items-center gap-1.5 text-sm text-charcoal/55">
+                  <Footprints className="size-4" aria-hidden /> Swipe to see more
+                </p>
+              </div>
+              <ul className="bleed-x mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none]">
+                {nearby.map((n) => (
+                  <li key={n.url} className="w-[78vw] max-w-[420px] shrink-0 snap-start">
+                    <figure className="group overflow-hidden rounded-[1.5rem] bg-ivory">
+                      <div className="relative aspect-[3/2] overflow-hidden">
+                        <Image src={n.url} alt={n.alt} fill sizes="420px" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                      </div>
+                      <figcaption className="flex items-center justify-between gap-3 px-5 py-4">
+                        <span className="font-semibold">{n.title}</span>
+                        {n.badge && <span className="shrink-0 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">{n.badge}</span>}
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* STATEMENT: parallax photo band */}
+      {statementImg && (
+        <section className="px-2 py-16 sm:px-4 md:py-24" aria-label="Life at Lakeview Stay">
+          <div className="relative isolate flex min-h-[520px] items-center overflow-hidden rounded-[1.75rem] md:min-h-[640px] md:rounded-[2.5rem]">
+            <div className="parallax absolute -inset-y-[15%] inset-x-0 -z-20">
+              <Image src={statementImg.url} alt="" fill sizes="100vw" className="object-cover" aria-hidden />
+            </div>
+            <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 via-black/40 to-black/65" aria-hidden />
+            <div className="container-page reveal py-16 text-center text-white">
+              <p className="eyebrow text-white/75">Life at Lakeview Stay</p>
+              <p className="mx-auto mt-6 max-w-4xl font-display text-4xl font-extrabold leading-[1.05] md:text-7xl">
+                Wake up to green.
+                <br />
+                <span className="accent font-normal text-[#f5d9c8]">Come home to calm.</span>
+              </p>
+              <span className="grow-x mx-auto mt-8 block h-px w-40 bg-white/60" aria-hidden />
+              <p className="mx-auto mt-8 max-w-xl text-white/80 md:text-lg">
+                Leafy balconies, quiet streets and a lake around the corner, with the city still within easy reach.
+              </p>
+            </div>
+          </div>
         </section>
       )}
 
       {/* WHY */}
       <section id="why" className="scroll-mt-24 bg-white py-16 md:py-24" aria-labelledby="why-h">
         <div className="container-page grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="reveal lg:sticky lg:top-28 lg:self-start">
             <p className="eyebrow">Why Lakeview Stay</p>
             <h2 id="why-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
               A simple, <span className="accent font-normal text-brand">trustworthy</span> way to stay in Dhaka
@@ -202,7 +387,7 @@ export default async function HomePage() {
           </div>
           <ol className="divide-y divide-line border-y border-line">
             {WHY.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="grid grid-cols-[auto_1fr] gap-x-5 py-7 sm:grid-cols-[4rem_1fr_auto] sm:items-start">
+              <li key={title} className="reveal grid grid-cols-[auto_1fr] gap-x-5 py-7 sm:grid-cols-[4rem_1fr_auto] sm:items-start">
                 <span className="accent text-3xl text-brand/70 sm:text-4xl" aria-hidden>
                   {String(i + 1).padStart(2, "0")}
                 </span>
@@ -220,7 +405,7 @@ export default async function HomePage() {
       {/* AMENITIES */}
       {amenities.length > 0 && (
         <section className="py-16 md:py-24" aria-labelledby="amen-h">
-          <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+          <div className="container-page reveal grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
             <div>
               <p className="eyebrow">Amenities & facilities</p>
               <h2 id="amen-h" className="mt-3 text-3xl font-extrabold md:text-5xl">Everything you need for a <span className="accent font-normal text-brand">comfortable stay</span></h2>
@@ -240,7 +425,7 @@ export default async function HomePage() {
 
       {/* LOCATION */}
       <section id="location" className="scroll-mt-24 bg-charcoal py-16 text-white md:py-24" aria-labelledby="loc-h">
-        <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div className="container-page reveal grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="eyebrow text-brand-soft">Location</p>
             <h2 id="loc-h" className="mt-3 text-3xl font-extrabold md:text-5xl">Based in <span className="accent font-normal text-[#f5d9c8]">Uttara, Dhaka</span></h2>
@@ -320,7 +505,7 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="py-16 md:py-20">
         <div className="container-page">
-          <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-charcoal px-7 py-16 text-white md:px-16 md:py-20">
+          <div className="reveal relative isolate overflow-hidden rounded-[2.5rem] bg-charcoal px-7 py-16 text-white md:px-16 md:py-20">
             {ctaImg && <Image src={ctaImg.url} alt="" fill sizes="100vw" className="-z-20 object-cover" aria-hidden />}
             <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/60 to-black/20" aria-hidden />
             <Image src="/brand/symbol-white-256.png" alt="" width={256} height={256} className="pointer-events-none absolute -bottom-10 -right-6 -z-10 opacity-10" aria-hidden />

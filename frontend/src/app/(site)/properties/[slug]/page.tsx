@@ -183,7 +183,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           )}
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start" aria-label="Book this apartment">
+        <aside id="book" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start" aria-label="Book this apartment">
           <BookingWidget
             property={{
               id: p.id,
