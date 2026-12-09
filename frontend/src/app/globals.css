@@ -39,11 +39,7 @@
 }
 
 /* ---- landing page motion ---- */
-@keyframes marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
-.marquee-track { display: flex; width: max-content; gap: 1rem; animation: marquee var(--marquee-speed, 70s) linear infinite; }
-.marquee-track.reverse { animation-direction: reverse; }
-.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
-.marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+@keyframes carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Horizontal scroller that starts in line with .container-page but runs to the screen edge. */
 .bleed-x { --bleed: max(1.25rem, calc((100% - 80rem) / 2 + 1.25rem)); padding-inline: var(--bleed); scroll-padding-inline: var(--bleed); }
@@ -61,8 +57,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-zoom, .animate-fade-up, .animate-kenburns, .reveal, .parallax, .grow-x { animation: none !important; }
-  .marquee-track { animation: none !important; }
-  .marquee { overflow-x: auto; }
 }
 
 @layer base {

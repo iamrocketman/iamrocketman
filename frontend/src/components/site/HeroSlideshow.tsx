@@ -7,7 +7,7 @@ type Slide = { url: string; alt: string };
 
 /**
  * Full-bleed photos behind the hero that cross-fade every few seconds with a slow zoom.
- * Stays on the first photo when the visitor prefers reduced motion.
+ * With reduced motion the photos still change (a fade only); the zoom is switched off in CSS.
  */
 export function HeroSlideshow({ slides }: { slides: Slide[] }) {
   const [active, setActive] = useState(0);
@@ -15,7 +15,6 @@ export function HeroSlideshow({ slides }: { slides: Slide[] }) {
 
   useEffect(() => {
     if (slides.length < 2 || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = window.setInterval(() => setActive((n) => (n + 1) % slides.length), 6500);
     return () => window.clearInterval(t);
   }, [slides.length, paused]);

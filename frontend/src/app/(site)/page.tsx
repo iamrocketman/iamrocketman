@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
+import { ArrowRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
 import { HeroSlideshow } from "@/components/site/HeroSlideshow";
+import { RoomCarousel } from "@/components/site/RoomCarousel";
 import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
@@ -48,10 +49,9 @@ export default async function HomePage() {
     .filter((i) => i.url !== heroUrl)
     .slice(0, 3);
 
-  // Inside the apartments: a two-row ribbon of rooms.
-  const rooms = photos.filter((i) => /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom|smart tv/i.test(i.alt));
-  const rowA = rooms.filter((_, n) => n % 2 === 0).slice(0, 12);
-  const rowB = rooms.filter((_, n) => n % 2 === 1).slice(0, 12);
+  // Inside the apartments: rooms for the carousel, alternating between apartments.
+  const roomsBy = properties.map((p) => photos.filter((i) => i.slug === p.slug && /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom/i.test(i.alt)));
+  const rooms = Array.from({ length: Math.max(0, ...roomsBy.map((r) => r.length)) }, (_, n) => roomsBy.map((r) => r[n])).flat().filter((x): x is Photo => !!x);
 
   // Walking-distance cards ("La Mirchi cafe, 30 seconds' walk").
   const nearby = photos
@@ -130,8 +130,8 @@ export default async function HomePage() {
         </dl>
       </section>
 
-      {/* INSIDE: two moving rows of real room photos */}
-      {rowA.length >= 4 && (
+      {/* INSIDE: auto-rotating carousel of real room photos */}
+      {rooms.length >= 3 && (
         <section className="overflow-hidden py-16 md:py-24" aria-labelledby="inside-h">
           <div className="container-page reveal flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -140,36 +140,10 @@ export default async function HomePage() {
                 Rooms you&apos;ll <span className="accent font-normal text-brand">want to stay in</span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is of our own apartments. Tap one to open that apartment.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is of our own apartments. Swipe, or let it play.</p>
           </div>
-          <div className="mt-10 space-y-4">
-            {[rowA, rowB].filter((r) => r.length >= 3).map((row, r) => (
-              <div key={r} className="marquee">
-                <ul className={`marquee-track ${r === 1 ? "reverse" : ""}`} style={{ ["--marquee-speed" as string]: `${70 + r * 15}s` }}>
-                  {[...row, ...row].map((img, n) => (
-                    <li key={`${img.url}-${n}`} aria-hidden={n >= row.length} className="shrink-0">
-                      <Link
-                        href={`/properties/${img.slug}`}
-                        tabIndex={n >= row.length ? -1 : undefined}
-                        className={`group relative block h-52 overflow-hidden rounded-[1.5rem] md:h-72 ${n % 3 === 0 ? "w-72 md:w-[26rem]" : n % 3 === 1 ? "w-52 md:w-72" : "w-64 md:w-[22rem]"}`}
-                      >
-                        <Image src={img.url} alt={img.alt} fill sizes="(min-width:768px) 420px, 290px" className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                        <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" aria-hidden />
-                        <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 text-white">
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold">{img.alt}</span>
-                            <span className="block truncate text-xs text-white/75">{img.name}</span>
-                          </span>
-                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                            <ArrowUpRight className="size-4" aria-hidden />
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="mt-10">
+            <RoomCarousel photos={rooms.slice(0, 18)} />
           </div>
         </section>
       )}
