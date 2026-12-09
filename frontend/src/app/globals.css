@@ -16,15 +16,25 @@
   --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --shadow-card: 0 1px 2px rgb(32 32 32 / 0.04), 0 8px 24px -12px rgb(32 32 32 / 0.18);
   --shadow-float: 0 24px 60px -20px rgb(32 32 32 / 0.35);
 
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-hero-zoom: hero-zoom 14s ease-out both;
+  @keyframes hero-zoom {
+    from { transform: scale(1.08); }
+    to { transform: scale(1); }
+  }
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-zoom, .animate-fade-up { animation: none !important; }
 }
 
 @layer base {
@@ -71,6 +81,9 @@
     border-radius: 1.25rem;
     box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 -1px 0 rgb(32 32 32 / .04) inset, 0 24px 48px -20px rgb(120 30 30 / .28), 0 2px 6px rgb(32 32 32 / .05);
   }
+  /* Search bar sitting on the hero photo: more opaque so it reads clearly. */
+  .on-photo .glass { background: rgb(255 255 255 / .92); border-color: rgb(255 255 255 / .9); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .55); }
+  .accent { font-family: var(--font-serif); font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
   .card { background: white; border-radius: 1.25rem; border: 1px solid var(--color-line); box-shadow: var(--shadow-card); }
   .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--color-brand); }
   .badge { display: inline-flex; align-items: center; gap: .3rem; border-radius: 9999px; padding: .2rem .65rem; font-size: .75rem; font-weight: 600; }
