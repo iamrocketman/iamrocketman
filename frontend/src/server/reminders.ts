@@ -1,5 +1,5 @@
 import "server-only";
-import { after } from "next/server";
+import { later } from "./route";
 import { query, pool } from "./db";
 import { now as clockNow, todayIn, DEFAULT_TZ } from "./dates";
 import { audit, rateLimit } from "./security";
@@ -120,14 +120,12 @@ async function run() {
  * expiries happen close to on time without a frequent cron.
  */
 export function scheduleTick() {
-  try {
-    after(async () => {
+  {
+    later(async () => {
       // Airbnb calendars every 30 minutes (as the Rust scheduler did), when there is traffic.
       if (await rateLimit("system:sync", 1, 1800).catch(() => false)) await syncAll("scheduled");
       if (await rateLimit("system:tick", 1, 60).catch(() => false)) await tick();
     });
-  } catch {
-    // Outside a request (scripts/tests): nothing to schedule.
   }
 }
 

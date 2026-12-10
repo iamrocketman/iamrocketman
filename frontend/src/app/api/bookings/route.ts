@@ -1,7 +1,6 @@
-import { after } from "next/server";
 import { queryOne } from "@/server/db";
 import { ApiError, Errors } from "@/server/errors";
-import { body, json, route } from "@/server/route";
+import { body, json, route, later } from "@/server/route";
 import { audit, clientIp, enforce } from "@/server/security";
 import { clean, date, email, intRange, optText, phone, text } from "@/server/validate";
 import { optionalGuest } from "@/server/guest";
@@ -104,7 +103,7 @@ export const POST = route(async (req) => {
     throw err;
   }
   await audit(null, "booking.requested", "Booking", booking.id, { reference: booking.reference }, ip);
-  after(() => bookingRequested(booking));
+  later(() => bookingRequested(booking));
   scheduleTick();
   return json(
     {

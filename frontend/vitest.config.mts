@@ -21,6 +21,7 @@ export default defineConfig({
       DB_MAX_CONNECTIONS: "25",
       SITE_URL: "http://localhost:3000",
       COOKIE_SECURE: "false",
+      CLIENT_IP_HEADER: "x-forwarded-for",
     },
     globalSetup: ["tests/setup.ts"],
   },

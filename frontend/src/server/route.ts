@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { ApiError, toApiError } from "./errors";
 import { csrfCheck } from "./security";
 
@@ -10,16 +11,29 @@ type Ctx<P> = { params: Promise<P> };
  */
 export function route<P = Record<string, never>>(fn: (req: Request, params: P) => Promise<unknown>) {
   return async (req: Request, ctx: Ctx<P>): Promise<Response> => {
+    let res: Response;
     try {
       csrfCheck(req);
       const out = await fn(req, await ctx.params);
-      if (out instanceof Response) return out;
-      return Response.json(out ?? null);
+      res = out instanceof Response ? out : Response.json(out ?? null);
     } catch (e) {
       const err = toApiError(e);
-      return Response.json(err.body(), { status: err.status });
+      res = Response.json(err.body(), { status: err.status });
     }
+    return withHeaders(req, res);
   };
+}
+
+/** Private (account/admin) answers are never cached; nothing is MIME-sniffed (as in the Rust API). */
+function withHeaders(req: Request, res: Response): Response {
+  try {
+    const path = new URL(req.url).pathname;
+    if ((path.startsWith("/api/account/") || path.startsWith("/api/admin/"))) res.headers.set("cache-control", "no-store");
+    if (!res.headers.has("x-content-type-options")) res.headers.set("x-content-type-options", "nosniff");
+    return res;
+  } catch {
+    return res; // immutable headers (should not happen for responses we build)
+  }
 }
 
 /** Parse a JSON body with the same error messages as the Rust API. */
@@ -59,3 +73,22 @@ export function optStr(b: unknown, key: string): string | null {
 
 export const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 export const chars = (s: string) => [...s].length;
+
+const pendingLater: Promise<unknown>[] = [];
+
+/**
+ * Run work after the response is sent (Next's `after()`); notifications use this so the guest
+ * never waits for email. Outside a request (tests, scripts) it runs now and can be awaited
+ * with `flushLater()`.
+ */
+export function later(fn: () => Promise<unknown>) {
+  try {
+    after(fn);
+  } catch {
+    pendingLater.push(fn().catch((e) => console.error("background task failed:", e instanceof Error ? e.message : e)));
+  }
+}
+
+export async function flushLater() {
+  while (pendingLater.length) await Promise.all(pendingLater.splice(0));
+}

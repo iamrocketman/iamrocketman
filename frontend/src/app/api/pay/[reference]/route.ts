@@ -1,6 +1,5 @@
-import { after } from "next/server";
 import { Errors } from "@/server/errors";
-import { body, optStr, route, str } from "@/server/route";
+import { body, optStr, route, str, later } from "@/server/route";
 import { audit, clientIp, enforce } from "@/server/security";
 import { phone } from "@/server/validate";
 import { optionalGuest } from "@/server/guest";
@@ -38,6 +37,6 @@ export const POST = route<{ reference: string }>(async (req, { reference }) => {
   e.finish();
   const bk = await submitPayment(id, { method, senderNumber: sender, trxId: trx });
   await audit(null, "payment.submitted", "Booking", id, { reference: bk.reference, status: bk.status, method, amount: bk.deposit_amount }, ip);
-  after(() => paymentSubmitted(bk, method, sender, trx));
+  later(() => paymentSubmitted(bk, method, sender, trx));
   return payInfo(id);
 });
