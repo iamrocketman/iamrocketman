@@ -7,6 +7,18 @@ const PUBLIC_ACCOUNT = new Set(["/account/login", "/account/signup", "/account/v
  * worker whose script URL redirects cannot be registered). */
 const ADMIN_PUBLIC = new Set(["/admin/login", "/admin/sw.js", "/admin/manifest.webmanifest", "/admin/icon-192.png", "/admin/icon-512.png", "/admin/badge-96.png"]);
 
+/** Short-link subdomains: <name>.lakeviewstay.space forwards to that page on the main site.
+ * Each one also needs adding to the Vercel project and a CNAME at the DNS host. */
+const SHORT_LINKS: Record<string, string> = {
+  apartments: "/properties",
+  reviews: "/reviews",
+  booking: "/booking/status",
+  location: "/#location",
+  faq: "/#faq",
+  account: "/account",
+};
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.lakeviewstay.space").replace(/\/$/, "");
+
 /**
  * Optimistic redirect only: sends visitors without a session cookie to the right login page.
  * Real authorisation happens in the API route handlers on every request.
@@ -16,6 +28,9 @@ export function proxy(request: NextRequest) {
   // admin.<domain> is the admin panel's own address: its home page opens the panel.
   if (pathname === "/") {
     const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+    const short = SHORT_LINKS[host.split(".")[0]];
+    // 307, not 308: browsers don't cache it forever, so a short link can be repointed later.
+    if (short) return NextResponse.redirect(`${SITE}${short}`, 307);
     if (!host.startsWith("admin.")) return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = "/admin";
