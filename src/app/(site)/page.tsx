@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
-import { HeroSlideshow } from "@/components/site/HeroSlideshow";
 import { RoomCarousel, type CarouselApartment } from "@/components/site/RoomCarousel";
 import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
@@ -41,10 +40,11 @@ export default async function HomePage() {
   const pick = (re: RegExp) => photos.find((i) => re.test(i.alt));
   const uniq = (list: (Photo | undefined)[]) => list.filter((x, n, a): x is Photo => !!x && a.findIndex((y) => y?.url === x.url) === n);
 
-  const slides = uniq([pick(/^lake/i) ?? photos[0], pick(/balcony with green/i), pick(/^living room/i), pick(/^dining/i), pick(/^master bedroom/i)]).slice(0, 5);
-  const heroUrl = slides[0]?.url;
+  // Hero mosaic: the lake as the large picture, then a living room and a bedroom.
+  const [heroMain, heroA, heroB] = uniq([pick(/^lake/i) ?? photos[0], pick(/^living room/i), pick(/^master bedroom/i), pick(/balcony with green/i), photos[1], photos[2]]);
+  const heroUrl = heroMain?.url;
   const ctaImg = pick(/living room with smart tv/i) ?? pick(/living room/i) ?? photos[1];
-  const statementImg = pick(/balcony with desk/i) ?? pick(/view from the balcony/i) ?? pick(/balcony/i) ?? slides[0];
+  const statementImg = pick(/balcony with desk/i) ?? pick(/view from the balcony/i) ?? pick(/balcony/i) ?? heroMain;
   const around = uniq([pick(/walking path/i), pick(/balcony with green/i), pick(/lake view/i), pick(/building/i)])
     .filter((i) => i.url !== heroUrl)
     .slice(0, 3);
@@ -89,41 +89,76 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* HERO: cross-fading photos, headline and search */}
-      <section className="px-2 pt-2 sm:px-4">
-        <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-charcoal md:rounded-[2.5rem]">
-          <HeroSlideshow slides={slides.map(({ url, alt }) => ({ url, alt }))} />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-black/10" aria-hidden />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/10 to-transparent" aria-hidden />
-          <div className="absolute inset-0 -z-10 bg-black/30 md:hidden" aria-hidden />
-          <div className="container-page flex min-h-[640px] flex-col justify-end pb-6 pt-28 sm:min-h-[700px] md:pb-10 lg:min-h-[clamp(680px,calc(100svh-6rem),900px)]">
-            <div className="animate-fade-up">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/85">
-                <span className="h-px w-8 bg-white/60" aria-hidden /> Furnished apartments · Uttara, Dhaka
-              </p>
-              <h1 className="mt-5 max-w-4xl text-[2.75rem] font-extrabold leading-[0.98] text-white sm:text-7xl lg:text-[6.25rem]">
-                Stay comfortably.
-                <br />
-                <span className="accent font-normal text-[#f5d9c8]">Feel at home.</span>
-              </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-                Calm, fully furnished apartments in green, lakeside Uttara, minutes from the airport. Book directly with the owner.
-              </p>
-            </div>
-            <div className="on-photo relative mt-8 max-w-3xl animate-fade-up [animation-delay:120ms]">
+      {/* HERO: headline and search beside a still mosaic of real photos */}
+      <section className="container-page pb-2 pt-6 md:pt-10 lg:pt-12">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="animate-fade-up">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-brand">
+              <span className="h-px w-8 bg-brand/60" aria-hidden /> Furnished apartments · Uttara, Dhaka
+            </p>
+            <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[0.98] text-charcoal sm:text-6xl xl:text-[5.25rem]">
+              Stay comfortably.
+              <br />
+              <span className="accent font-normal text-brand">Feel at home.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-charcoal/70 sm:text-lg">
+              Calm, fully furnished apartments in green, lakeside Uttara, minutes from the airport. Book directly with the owner.
+            </p>
+            <div className="search-solid relative mt-8 max-w-3xl">
               <SearchBar />
             </div>
-            <ul className="mt-5 flex flex-wrap gap-2 text-[13px] font-medium text-white/90">
+            <ul className="mt-5 flex flex-wrap gap-2 text-[13px] font-medium text-charcoal/80">
               {[
                 { icon: BadgeCheck, t: "Request now, pay after confirmation" },
                 { icon: CalendarCheck2, t: "Calendar synced with Airbnb" },
               ].map(({ icon: Icon, t }) => (
-                <li key={t} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur-md">
-                  <Icon className="size-4" aria-hidden /> {t}
+                <li key={t} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-1 ring-line">
+                  <Icon className="size-4 text-brand" aria-hidden /> {t}
                 </li>
               ))}
             </ul>
           </div>
+
+          {heroMain && (
+            <div className="relative grid h-[380px] grid-cols-5 grid-rows-2 gap-2.5 sm:h-[500px] sm:gap-3 lg:h-[clamp(520px,calc(100svh-10rem),660px)]">
+              <Link
+                href={`/properties/${heroMain.slug}`}
+                className={`group relative overflow-hidden rounded-[1.75rem] ${heroA ? "col-span-3 row-span-2" : "col-span-5 row-span-2"}`}
+              >
+                {/* Taller than the tile and anchored to the top: the lake photo has a caption printed along its bottom edge. */}
+                <span className="absolute inset-x-0 top-0 block h-[122%]">
+                  <Image src={heroMain.url} alt={heroMain.alt} fill priority sizes="(min-width: 1024px) 30vw, 60vw" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]" />
+                </span>
+              </Link>
+              {[heroA, heroB].map((ph) =>
+                ph ? (
+                  <Link
+                    key={ph.url}
+                    href={`/properties/${ph.slug}`}
+                    className={`group relative col-span-2 overflow-hidden rounded-[1.5rem] ${heroB ? "" : "row-span-2"}`}
+                  >
+                    <Image src={ph.url} alt={ph.alt} fill sizes="(min-width: 1024px) 20vw, 40vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                    <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                      {ph.alt.split(/ with |,/)[0]}
+                    </span>
+                  </Link>
+                ) : null,
+              )}
+              <div className="absolute bottom-3 left-3 flex items-center gap-3 rounded-2xl bg-white px-3 py-2 shadow-float ring-1 ring-line sm:-bottom-4 sm:left-5 sm:px-4 sm:py-3">
+                <span className="hidden size-10 place-items-center rounded-full bg-brand-soft text-brand sm:grid">
+                  <Plane className="size-5" aria-hidden />
+                </span>
+                <span className="leading-tight">
+                  {fromPrice ? (
+                    <span className="block text-sm font-bold text-charcoal">
+                      From {formatBDT(fromPrice)} <span className="font-medium text-charcoal/60">a night</span>
+                    </span>
+                  ) : null}
+                  <span className="hidden text-xs text-charcoal/60 sm:block">Minutes from the airport</span>
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

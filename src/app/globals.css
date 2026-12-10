@@ -23,11 +23,6 @@
 
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-hero-zoom: hero-zoom 14s ease-out both;
-  --animate-kenburns: kenburns 9s ease-out both;
-  @keyframes kenburns {
-    from { transform: scale(1.12) translate3d(1.5%, 1%, 0); }
-    to { transform: scale(1.02) translate3d(0, 0, 0); }
-  }
   @keyframes hero-zoom {
     from { transform: scale(1.08); }
     to { transform: scale(1); }
@@ -56,7 +51,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-hero-zoom, .animate-fade-up, .animate-kenburns, .reveal, .parallax, .grow-x { animation: none !important; }
+  .animate-hero-zoom, .animate-fade-up, .reveal, .parallax, .grow-x { animation: none !important; }
 }
 
 @layer base {
@@ -105,6 +100,8 @@
   }
   /* Search bar sitting on the hero photo: more opaque so it reads clearly. */
   .on-photo .glass { background: rgb(255 255 255 / .92); border-color: rgb(255 255 255 / .9); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .55); }
+  /* Search bar on the plain ivory hero: solid white with a soft shadow. */
+  .search-solid .glass { background: white; border-color: var(--color-line); box-shadow: 0 24px 48px -24px rgb(120 30 30 / .25), 0 2px 6px rgb(32 32 32 / .05); }
   .accent { font-family: var(--font-serif); font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
   .card { background: white; border-radius: 1.25rem; border: 1px solid var(--color-line); box-shadow: var(--shadow-card); }
   .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--color-brand); }
