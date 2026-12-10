@@ -1,0 +1,371 @@
+import "server-only";
+import { queryOne } from "../db";
+import { config } from "../env";
+import { tokenHash } from "../auth";
+import type { BookingRow } from "../booking/model";
+import { bdt, dhakaTime, esc, longDate, shortDate } from "./format";
+import { deliver, enqueueEmail, notifyHosts } from "./outbox";
+import { deliverEmail } from "./mailer";
+
+// Booking and account emails (backend/src/notify.rs). Wording kept identical. No emojis.
+
+type Rows = [string, string][];
+const site = () => config.siteUrl;
+
+function layout(title: string, intro: string, rows: Rows, footer: string): [string, string] {
+  const table = rows
+    .map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#777">${esc(k)}</td><td style="padding:6px 0;color:#202020;font-weight:600">${esc(v)}</td></tr>`)
+    .join("");
+  const html =
+    `<div style="font-family:Montserrat,Arial,sans-serif;background:#F8F4EC;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:28px">` +
+    `<div style="font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:800;color:#202020">Lakeview <span style="color:#B51F26">Stay</span></div>` +
+    `<h1 style="font-family:Montserrat,Arial,sans-serif;font-size:20px;color:#202020;margin:20px 0 8px">${esc(title)}</h1><p style="color:#444;line-height:1.6">${esc(intro)}</p>` +
+    `<table style="font-size:14px;margin:16px 0">${table}</table><p style="color:#777;font-size:13px;line-height:1.6">${esc(footer)}</p></div></div>`;
+  const text = `${title}\n\n${intro}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${footer}`;
+  return [html, text];
+}
+
+function layoutRowsButton(title: string, intro: string, rows: Rows, button: string, link: string, footer: string): [string, string] {
+  const [html, text] = layout(title, intro, rows, footer);
+  const btn = `</table><p style="margin:20px 0"><a href="${esc(link)}" style="display:inline-block;background:#B51F26;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${esc(button)}</a></p>`;
+  const i = text.lastIndexOf("\n\n");
+  return [html.replace("</table>", btn), i >= 0 ? `${text.slice(0, i)}\n\n${button}: ${link}${text.slice(i)}` : `${text}\n\n${button}: ${link}`];
+}
+
+function layoutWithButton(title: string, intro: string, button: string, link: string, footer: string): [string, string] {
+  const html =
+    `<div style="font-family:Montserrat,Arial,sans-serif;background:#F8F4EC;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:28px">` +
+    `<div style="font-size:22px;font-weight:800;color:#202020">Lakeview <span style="color:#B51F26">Stay</span></div>` +
+    `<h1 style="font-size:20px;color:#202020;margin:20px 0 8px">${esc(title)}</h1><p style="color:#444;line-height:1.6">${esc(intro)}</p>` +
+    `<p style="margin:24px 0"><a href="${esc(link)}" style="background:#B51F26;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(button)}</a></p>` +
+    `<p style="color:#777;font-size:13px;line-height:1.6">Or paste this link into your browser:<br>${esc(link)}</p><p style="color:#777;font-size:13px;line-height:1.6">${esc(footer)}</p></div></div>`;
+  return [html, `${title}\n\n${intro}\n\n${button}: ${link}\n\n${footer}`];
+}
+
+type Contact = { phone: string; email: string; notification_email: string };
+async function contact(): Promise<Contact> {
+  return (
+    (await queryOne<Contact>("SELECT phone, email, notification_email FROM site_settings WHERE id = 1").catch(() => null)) ?? {
+      phone: "", email: "", notification_email: "",
+    }
+  );
+}
+
+/** Host notification addresses: Admin -> Settings plus ADMIN_NOTIFY_EMAILS, no duplicates. */
+export async function adminRecipients(): Promise<string[]> {
+  const c = await contact();
+  const out: string[] = [];
+  for (const raw of [c.notification_email, ...(process.env.ADMIN_NOTIFY_EMAILS ?? "").split(","), process.env.ADMIN_NOTIFICATION_EMAIL ?? ""]) {
+    const e = raw.trim().toLowerCase();
+    if (e.includes("@") && !out.includes(e)) out.push(e);
+  }
+  return out;
+}
+
+type PayTo = { bkash_number: string; nagad_number: string; payment_instructions: string };
+async function payTo(): Promise<PayTo> {
+  return (
+    (await queryOne<PayTo>("SELECT bkash_number, nagad_number, payment_instructions FROM site_settings WHERE id = 1").catch(() => null)) ?? {
+      bkash_number: "", nagad_number: "", payment_instructions: "",
+    }
+  );
+}
+
+type PropInfo = { name: string; check_in_time: string; check_out_time: string };
+async function propInfo(b: BookingRow): Promise<PropInfo | null> {
+  return queryOne<PropInfo>("SELECT name, check_in_time, check_out_time FROM properties WHERE id = $1", [b.property_id]).catch(() => null);
+}
+
+function rows(b: BookingRow, p: PropInfo): Rows {
+  return [
+    ["Reference", b.reference],
+    ["Property", p.name],
+    ["Check-in", `${longDate(b.check_in)} from ${p.check_in_time}`],
+    ["Check-out", `${longDate(b.check_out)} by ${p.check_out_time}`],
+    ["Nights", String(b.nights)],
+    ["Guests", String(b.guests)],
+    ["Total", bdt(b.total_amount)],
+  ];
+}
+
+const firstName = (full: string) => full.trim().split(/\s+/)[0] || "Guest";
+const shortHash = (token: string) => tokenHash(token).slice(0, 16);
+export const payLink = (b: BookingRow, token: string) => `${site()}/pay/${b.reference}?t=${token}`;
+
+async function queue(key: string, kind: string, to: string, subject: string, [html, text]: [string, string], replyTo: string | null, bookingId: string | null) {
+  try {
+    const id = await enqueueEmail({ key, kind, to, subject, html, text, replyTo, bookingId, isAlert: false });
+    if (id) await deliver(id);
+  } catch (e) {
+    console.error("could not queue email:", kind, e instanceof Error ? e.message : "");
+  }
+}
+
+async function pushHosts(key: string, kind: string, title: string, body: string, url: string, bookingId: string) {
+  await notifyHosts({ key, kind, title, body, url, bookingId, isAlert: false }, null);
+}
+
+const phoneSuffix = (c: Contact, fmt: (p: string) => string) => (c.phone ? fmt(c.phone) : "");
+
+export async function bookingRequested(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  await pushHosts(
+    `push_requested:${b.id}`, "new_request", "New booking request",
+    `${b.reference}: ${firstName(b.guest_name)}, ${p.name}, ${shortDate(b.check_in)} to ${shortDate(b.check_out)}, ${b.guests} guest${b.guests > 1 ? "s" : ""}`,
+    "/admin", b.id,
+  );
+  const c = await contact();
+  await queue(
+    `requested:${b.id}`, "booking_requested", b.guest_email, `Booking request received – ${b.reference}`,
+    layout(
+      "We received your booking request",
+      `Hello ${b.guest_name}, thank you for choosing Lakeview Stay. We will check your request and, if the dates are free, email you a link to pay ${bdt(b.deposit_amount)}${b.balance_amount > 0 ? " (a 20% deposit)" : ""} and secure them. The dates are not reserved until then.`,
+      rows(b, p),
+      `Keep your reference ${b.reference}. Check its status at ${site()}/booking/status.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
+    ),
+    c.email, b.id,
+  );
+  for (const adminTo of await adminRecipients()) {
+    const r = rows(b, p);
+    r.push(["Guest", b.guest_name], ["Email", b.guest_email], ["Phone", b.guest_phone], ["Message", b.guest_message ?? "—"]);
+    await queue(
+      `requested_host:${b.id}:${adminTo}`, "booking_requested_host", adminTo, `New booking request ${b.reference} – ${p.name}`,
+      layout(`New booking request ${b.reference}`, "A new booking request is waiting for your review.", r, `Review it at ${site()}/admin/bookings/${b.id}`),
+      b.guest_email, b.id,
+    );
+  }
+}
+
+/** Approved: ask the guest to pay the deposit (or the full amount for short stays). */
+export async function paymentRequested(b: BookingRow, token: string) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const to = await payTo();
+  const r = rows(b, p);
+  r.push([b.balance_amount > 0 ? "Pay now (20% deposit)" : "Pay now", bdt(b.deposit_amount)]);
+  if (b.balance_amount > 0) r.push(["Pay at check-in", bdt(b.balance_amount)]);
+  if (b.payment_expires_at) r.push(["Pay before", dhakaTime(b.payment_expires_at)]);
+  if (to.bkash_number) r.push(["bKash (Send Money)", to.bkash_number]);
+  if (to.nagad_number) r.push(["Nagad (Send Money)", to.nagad_number]);
+  await queue(
+    `pay_requested:${b.id}:${shortHash(token)}`, "payment_requested", b.guest_email, `Payment needed to confirm ${b.reference}`,
+    layoutRowsButton(
+      "Your dates are available. Please pay to confirm.",
+      `Hello ${b.guest_name}, we have approved your request for ${p.name}. We are holding the dates for you. Open the link below to pay ${bdt(b.deposit_amount)} by bKash or Nagad (you can apply a coupon code there first), then enter your transaction ID (TrxID) on the same page. ${to.payment_instructions}`,
+      r, "Pay now", payLink(b, token),
+      `If we don't receive payment in time, the dates are released.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
+    ),
+    c.email, b.id,
+  );
+}
+
+export async function bookingRejected(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const reason = b.cancel_reason ? ` Note from the host: ${b.cancel_reason}` : "";
+  await queue(
+    `rejected:${b.id}`, "booking_rejected", b.guest_email, `Booking request not accepted – ${b.reference}`,
+    layout(
+      "We can't accept your request",
+      `Dear ${b.guest_name}, we are sorry, but we can't accept your booking request ${b.reference} at ${p.name} for these dates.${reason}`,
+      rows(b, p),
+      `Nothing has been charged. You are welcome to request other dates at ${site()}.`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** A guest reported a payment: ask the hosts to check it. */
+export async function paymentSubmitted(b: BookingRow, method: string, sender: string, trxId: string) {
+  const p = await propInfo(b);
+  if (!p) return;
+  await pushHosts(
+    `push_pay_submitted:${b.id}:${trxId}`, "payment_submitted", "Payment to verify",
+    `${b.reference}: ${firstName(b.guest_name)} sent ${bdt(b.deposit_amount)} by ${method === "NAGAD" ? "Nagad" : "bKash"}. Check it arrived.`,
+    "/admin/payments", b.id,
+  );
+  const r = rows(b, p);
+  r.push(["Guest", b.guest_name], ["Expected amount", bdt(b.deposit_amount)], ["Method", method], ["Sender number", sender], ["TrxID", trxId]);
+  const msg = layoutRowsButton(
+    `Payment submitted for ${b.reference}`,
+    "Check that this payment has arrived in your account, then verify it to confirm the booking.",
+    r, "Verify payment", `${site()}/admin/payments`, "The booking is confirmed only after you verify the payment.",
+  );
+  for (const to of await adminRecipients()) {
+    await queue(`pay_submitted:${b.id}:${trxId}:${to}`, "payment_submitted", to, `Payment to verify ${b.reference} – ${p.name}`, msg, b.guest_email, b.id);
+  }
+}
+
+/** The host could not find the payment: ask the guest to check and resubmit. */
+export async function paymentRejected(b: BookingRow, token: string) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const r = rows(b, p);
+  r.push(["Amount due", bdt(b.deposit_amount)]);
+  if (b.payment_expires_at) r.push(["Pay before", dhakaTime(b.payment_expires_at)]);
+  await queue(
+    `pay_rejected:${b.id}:${shortHash(token)}`, "payment_rejected", b.guest_email, `Payment not verified – ${b.reference}`,
+    layoutRowsButton(
+      "We could not verify your payment",
+      `Hello ${b.guest_name}, we could not find a payment matching the transaction ID you gave for ${b.reference}. Please check the TrxID and amount, then submit again. Your dates are still held until the time below.`,
+      r, "Submit payment again", payLink(b, token),
+      c.phone ? `Need help? Call or WhatsApp ${c.phone}.` : "Reply to this email if you need help.",
+    ),
+    c.email, b.id,
+  );
+}
+
+/** The guest didn't pay in time: the dates were released. */
+export async function bookingExpired(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `released:${b.id}`, "booking_released", b.guest_email, `Booking released – ${b.reference}`,
+    layout(
+      "Your booking was released",
+      `Dear ${b.guest_name}, we did not receive payment for ${b.reference} in time, so the dates have been released.`,
+      rows(b, p),
+      `If you already paid, please contact us right away${phoneSuffix(c, (x) => ` on ${x}`)} with your TrxID.`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** Nobody answered the request within 24 hours. */
+export async function requestExpired(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `request_expired:${b.id}`, "request_expired", b.guest_email, `About your request ${b.reference}`,
+    layout(
+      "We could not reply to your request in time",
+      `Dear ${b.guest_name}, we are sorry: we were not able to reply to your request ${b.reference} for ${p.name} in time, so it has been closed. Nothing has been charged.`,
+      rows(b, p),
+      `If you still want to stay, please send a new request at ${site()}${phoneSuffix(c, (x) => ` or call us on ${x}`)}.`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** The payment deadline is close (the link itself is only in the first email). */
+export async function paymentReminder(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p || !b.payment_expires_at) return;
+  const until = b.payment_expires_at;
+  const c = await contact();
+  const r = rows(b, p);
+  r.push(["Amount due", bdt(b.deposit_amount)], ["Pay before", dhakaTime(until)]);
+  await queue(
+    `pay_reminder:${b.id}:${Math.floor(until.getTime() / 1000)}`, "payment_reminder", b.guest_email, `Reminder: payment for ${b.reference}`,
+    layout(
+      "Reminder: please pay to keep your dates",
+      `Hello ${b.guest_name}, we are still holding ${p.name} for you, but we have not received your payment yet. Please pay and enter your TrxID using the link in our earlier email, or sign in to your account at ${site()}/account.`,
+      r, "If payment does not arrive in time, the dates are released.",
+    ),
+    c.email, b.id,
+  );
+}
+
+export async function bookingConfirmed(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const r = rows(b, p);
+  if (b.balance_amount > 0) r.push(["Balance to pay at check-in", bdt(b.balance_amount)]);
+  await queue(
+    `confirmed:${b.id}`, "booking_confirmed", b.guest_email, `Booking confirmed – ${b.reference}`,
+    layout(
+      "Your stay is confirmed",
+      `Hello ${b.guest_name}, your booking at ${p.name} is confirmed. We look forward to hosting you.`,
+      r,
+      `Address and arrival details will be shared before check-in.${phoneSuffix(c, (x) => ` Phone/WhatsApp: ${x}.`)}`,
+    ),
+    c.email, b.id,
+  );
+}
+
+export async function bookingCancelled(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const reason = b.cancel_reason ? ` Reason: ${b.cancel_reason}` : "";
+  await queue(
+    `cancelled:${b.id}:${b.cancelled_at ? Math.floor(b.cancelled_at.getTime() / 1000) : 0}`, "booking_cancelled", b.guest_email,
+    `Booking cancelled – ${b.reference}`,
+    layout(
+      "Your booking has been cancelled",
+      `Dear ${b.guest_name}, your booking ${b.reference} at ${p.name} has been cancelled.${reason}`,
+      rows(b, p),
+      `If you think this is a mistake, please contact us${phoneSuffix(c, (x) => ` on ${x}`)}.`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** A guest withdrew their own pending request: tell the guest and the host. */
+export async function bookingWithdrawn(b: BookingRow) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `withdrawn:${b.id}`, "booking_withdrawn", b.guest_email, `Request withdrawn – ${b.reference}`,
+    layout(
+      "Your request has been withdrawn",
+      `Hello ${b.guest_name}, you withdrew your booking request ${b.reference} at ${p.name}. Nothing else is needed.`,
+      rows(b, p), "We hope to host you another time.",
+    ),
+    c.email, b.id,
+  );
+  for (const adminTo of await adminRecipients()) {
+    const r = rows(b, p);
+    r.push(["Guest", b.guest_name], ["Email", b.guest_email]);
+    await queue(
+      `withdrawn_host:${b.id}:${adminTo}`, "booking_withdrawn_host", adminTo, `Request withdrawn ${b.reference} – ${p.name}`,
+      layout(
+        `Request ${b.reference} withdrawn by the guest`,
+        "The guest withdrew this request from their account. The dates are free again. No action is needed.",
+        r, `See it at ${site()}/admin/bookings/${b.id}`,
+      ),
+      b.guest_email, b.id,
+    );
+  }
+}
+
+// Account emails go out directly (no outbox): they carry short-lived secrets and can be re-requested.
+async function sendDirect(to: string, subject: string, [html, text]: [string, string]) {
+  const o = await deliverEmail(to, subject, html, text, null);
+  if (o.kind === "failed") console.error("email send failed:", subject, o.why);
+}
+
+export async function guestVerifyEmail(to: string, name: string, token: string) {
+  await sendDirect(to, "Confirm your Lakeview Stay account", layoutWithButton(
+    "Confirm your email",
+    `Hello ${name}, welcome to Lakeview Stay. Please confirm your email address to finish creating your account.`,
+    "Confirm email", `${site()}/account/verify?token=${token}`,
+    "This link expires in 24 hours. If you didn't create an account, you can ignore this email.",
+  ));
+}
+
+export async function guestResetEmail(to: string, name: string, token: string) {
+  await sendDirect(to, "Reset your Lakeview Stay password", layoutWithButton(
+    "Reset your password",
+    `Hello ${name}, we received a request to reset your Lakeview Stay password.`,
+    "Choose a new password", `${site()}/account/reset?token=${token}`,
+    "This link expires in 1 hour and can be used once. If you didn't ask for this, you can ignore this email; your password won't change.",
+  ));
+}
+
+export async function guestAlreadyRegistered(to: string, name: string) {
+  await sendDirect(to, "Your Lakeview Stay account", layoutWithButton(
+    "You already have an account",
+    `Hello ${name}, someone (probably you) tried to create a Lakeview Stay account with this email, but you already have one.`,
+    "Sign in", `${site()}/account/login`,
+    `Forgot your password? Reset it at ${site()}/account/forgot.`,
+  ));
+}

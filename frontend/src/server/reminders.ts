@@ -1,0 +1,145 @@
+import "server-only";
+import { after } from "next/server";
+import { query, pool } from "./db";
+import { now as clockNow, todayIn, DEFAULT_TZ } from "./dates";
+import { audit, rateLimit } from "./security";
+import { config } from "./env";
+import { BOOKING_COLS, type BookingRow } from "./booking/model";
+import { HELD_STATUSES } from "./booking/rules";
+import { expireStaleHolds, expireUnansweredRequests, autoComplete } from "./booking/service";
+import { purgeOldIdPhotos } from "./booking/details";
+import { raiseAlert } from "./notify/alerts";
+import { notifyHosts, pruneOutbox, runDue } from "./notify/outbox";
+import * as notify from "./notify/templates";
+import { esc, dhakaDateTime, shortDate, longDate } from "./notify/format";
+import { looksLikeReservation, syncAll } from "./calendar/sync";
+
+// Time-based checks (backend/src/reminders.rs). Each notice has a dedupe key naming its event,
+// so running these again never repeats a message. Rust ran them every 30 s; on Vercel Hobby
+// they run after ordinary API traffic (at most once a minute, see `scheduleTick`) and from the
+// daily cron.
+
+export const HOST_REMINDERS_H = [2, 12];
+export const PAY_REMINDER_H = 2;
+
+export async function tick() {
+  try {
+    await run();
+  } catch (e) {
+    console.warn("reminder checks failed:", e instanceof Error ? e.message : "");
+  }
+  await runDue(200);
+}
+
+async function run() {
+  const db = pool();
+  // 1. Expire unpaid holds and unanswered requests (both flag the booking for a notice).
+  await expireStaleHolds(db, null);
+  await expireUnansweredRequests(db);
+
+  // 2. Turn flagged bookings into notices (claiming the flag first).
+  const due = await query<BookingRow>(`UPDATE bookings SET expiry_notice_due = false WHERE expiry_notice_due RETURNING ${BOOKING_COLS}`);
+  for (const b of due) {
+    await audit(null, b.status === "REJECTED" ? "booking.request_expired" : "booking.payment_expired", "Booking", b.id, { reference: b.reference, status: b.status }, null);
+    if (b.status === "REJECTED") {
+      await notify.requestExpired(b);
+      await raiseAlert({
+        kind: "REQUEST_EXPIRED", title: `Request ${b.reference} expired without an answer`,
+        message: "Nobody approved or rejected it within 24 hours. The guest was told we could not reply in time.",
+        bookingId: b.id, key: `request_expired:${b.id}`,
+      });
+    } else await notify.bookingExpired(b);
+  }
+
+  // 3. Remind hosts about requests still waiting.
+  for (const hours of HOST_REMINDERS_H) {
+    const waiting = await query<{ id: string; reference: string; first: string; prop: string; check_in: string; check_out: string }>(
+      `SELECT b.id, b.reference, split_part(b.guest_name, ' ', 1) AS first, p.name AS prop, b.check_in, b.check_out
+         FROM bookings b JOIN properties p ON p.id = b.property_id
+        WHERE b.status = 'PENDING_APPROVAL' AND b.created_at < now() - make_interval(hours => $1::int)
+          AND (b.approval_expires_at IS NULL OR b.approval_expires_at > now())
+          AND NOT EXISTS (SELECT 1 FROM notification_outbox o WHERE o.dedupe_key LIKE 'remind' || $1::int || 'h:' || b.id || '%')`,
+      [hours]);
+    for (const w of waiting) {
+      const title = `Request waiting ${hours} hours`;
+      const body = `${w.reference}: ${w.first}, ${w.prop}, ${shortDate(w.check_in)} to ${shortDate(w.check_out)}. It expires 24 hours after it was sent.`;
+      const link = `${config.siteUrl}/admin`;
+      await notifyHosts(
+        { key: `remind${hours}h:${w.id}`, kind: "request_reminder", title, body, url: "/admin", bookingId: w.id, isAlert: false },
+        {
+          subject: `Reminder: request ${w.reference} is waiting`,
+          html: `<p><b>${esc(title)}</b></p><p>${esc(body)}</p><p><a href="${esc(link)}">Open the inbox</a></p>`,
+          text: `${title}\n\n${body}\n\nAnswer it: ${link}`,
+        },
+      );
+    }
+  }
+
+  // 4. Remind guests whose payment deadline is close (only if they had time to pay already).
+  const paying = await query<BookingRow>(
+    `SELECT ${BOOKING_COLS} FROM bookings WHERE status = 'AWAITING_PAYMENT' AND payment_expires_at > now()
+        AND payment_expires_at < now() + make_interval(hours => $1::int) AND approved_at < now() - interval '1 hour'`,
+    [PAY_REMINDER_H]);
+  for (const b of paying) await notify.paymentReminder(b);
+
+  // 5. Airbnb reservations overlapping a held or confirmed direct booking: a double booking.
+  const clashes = await query<{ id: string; reference: string; uid: string; summary: string; start_date: string; end_date: string; cal: string }>(
+    `SELECT b.id, b.reference, e.uid, e.summary, e.start_date, e.end_date, c.name AS cal
+       FROM bookings b
+       JOIN external_calendar_events e ON e.property_id = b.property_id AND e.start_date < b.check_out AND e.end_date > b.check_in
+       JOIN external_calendars c ON c.id = e.calendar_id AND c.is_active
+      WHERE b.status IN ${HELD_STATUSES} AND NOT (b.status = 'AWAITING_PAYMENT' AND b.payment_expires_at < now()) AND b.check_out > CURRENT_DATE`);
+  const day = (d: string) => longDate(d).slice(4); // "5 Jan 2030"
+  for (const c of clashes) {
+    if (!looksLikeReservation(c.summary)) continue;
+    await raiseAlert({
+      kind: "AIRBNB_CLASH", title: `Possible double booking: ${c.reference}`,
+      message: `${c.cal} has a reservation from ${day(c.start_date)} to ${day(c.end_date)} that overlaps booking ${c.reference}. Check Airbnb now and cancel one of them.`,
+      bookingId: c.id, key: `clash:${c.id}:${c.uid}`,
+    });
+  }
+
+  // 6. Calendars that have not synced successfully for 3 hours (one alert per calendar per day).
+  const failing = await query<{ id: string; cal: string; prop: string; last_success_at: Date | null }>(
+    `SELECT c.id, c.name AS cal, p.name AS prop, c.last_success_at FROM external_calendars c JOIN properties p ON p.id = c.property_id
+      WHERE c.is_active AND p.status = 'ACTIVE' AND c.last_error IS NOT NULL
+        AND COALESCE(c.last_success_at, c.created_at) < now() - interval '3 hours'`);
+  const today = todayIn(DEFAULT_TZ, clockNow());
+  for (const f of failing) {
+    await raiseAlert({
+      kind: "CALENDAR_SYNC_FAILING", title: `${f.cal} calendar for ${f.prop} is not syncing`,
+      message: `The last successful import was ${f.last_success_at ? dhakaDateTime(f.last_success_at) : "never"}. New Airbnb bookings may not block the website. Check the calendar link in the property settings.`,
+      bookingId: null, key: `syncfail:${f.id}:${today}`,
+    });
+  }
+}
+
+/**
+ * Run the time-based checks after this response is sent, at most once a minute across all
+ * instances (a shared counter in rate_limits), and the Airbnb sync at most every 30 minutes. Called from busy routes so reminders and
+ * expiries happen close to on time without a frequent cron.
+ */
+export function scheduleTick() {
+  try {
+    after(async () => {
+      // Airbnb calendars every 30 minutes (as the Rust scheduler did), when there is traffic.
+      if (await rateLimit("system:sync", 1, 1800).catch(() => false)) await syncAll("scheduled");
+      if (await rateLimit("system:tick", 1, 60).catch(() => false)) await tick();
+    });
+  } catch {
+    // Outside a request (scripts/tests): nothing to schedule.
+  }
+}
+
+/** The daily job: everything the Rust background tasks did, once. */
+export async function daily() {
+  const results = await syncAll("scheduled");
+  await tick();
+  const completed = await autoComplete().catch(() => 0);
+  const purged = await purgeOldIdPhotos(pool()).catch(() => 0);
+  await pruneOutbox().catch(() => {});
+  await query("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'").catch(() => {});
+  await query("DELETE FROM sessions WHERE expires_at < now()").catch(() => {});
+  await query("DELETE FROM calendar_sync_logs WHERE started_at < now() - interval '90 days'").catch(() => {});
+  return { calendars: results.length, calendarFailures: results.filter((r) => !r.ok).length, completed, purgedIdPhotos: purged };
+}

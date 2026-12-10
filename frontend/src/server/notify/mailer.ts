@@ -1,0 +1,99 @@
+import "server-only";
+import { sendNotification, setVapidDetails } from "web-push";
+import { config } from "../env";
+
+/** What happened to one delivery attempt. */
+export type Outcome = { kind: "sent" } | { kind: "skipped"; why: string } | { kind: "failed"; why: string } | { kind: "gone" };
+
+/** Tests only: record messages instead of sending them (never active in production). */
+export type Captured = { emails: { to: string; subject: string; text: string }[]; pushes: { endpoint: string; payload: unknown }[]; failNext: number };
+declare global {
+  var __lakeviewCapture: Captured | undefined;
+}
+function capture(): Captured | null {
+  return process.env.NODE_ENV === "test" ? (globalThis.__lakeviewCapture ?? null) : null;
+}
+function captureFails(c: Captured) {
+  if (c.failNext > 0) {
+    c.failNext--;
+    return true;
+  }
+  return false;
+}
+
+/** Send an email through Resend. Never logs the API key; logs the text only in local development. */
+export async function deliverEmail(to: string, subject: string, html: string, text: string, replyTo: string | null): Promise<Outcome> {
+  const cap = capture();
+  if (cap) {
+    if (captureFails(cap)) return { kind: "failed", why: "test failure" };
+    cap.emails.push({ to, subject, text });
+    return { kind: "sent" };
+  }
+  const { resendApiKey: key, emailFrom: from } = config;
+  if (!key || !from) {
+    if (!config.cookieSecure) console.info(`email not configured; DEV copy follows\nTo: ${to}\nSubject: ${subject}\n${text}`);
+    else console.warn(`email not configured (RESEND_API_KEY/EMAIL_FROM); skipped: ${subject}`);
+    return { kind: "skipped", why: "email not configured" };
+  }
+  const body: Record<string, unknown> = { from, to: [to], subject, html, text };
+  if (replyTo) body.reply_to = replyTo;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+    });
+    return r.ok ? { kind: "sent" } : { kind: "failed", why: `Resend returned ${r.status}` };
+  } catch (e) {
+    return { kind: "failed", why: `network: ${e instanceof Error ? e.name : "error"}` };
+  }
+}
+
+let vapidState: "unset" | "ok" | "invalid" = "unset";
+function vapidReady(): boolean {
+  if (vapidState === "unset") {
+    const { publicKey, privateKey, subject } = config.vapid;
+    if (!publicKey || !privateKey) vapidState = "invalid";
+    else {
+      try {
+        setVapidDetails(subject ?? "mailto:admin@example.com", publicKey, privateKey);
+        vapidState = "ok";
+      } catch (e) {
+        console.error("VAPID keys are invalid; push notifications are disabled:", e instanceof Error ? e.message : "");
+        vapidState = "invalid";
+      }
+    }
+  }
+  return vapidState === "ok";
+}
+
+export function pushPublicKey(): string | null {
+  return vapidReady() ? config.vapid.publicKey! : null;
+}
+
+/** Send one Web Push message. The endpoint is never logged (it works like a credential). */
+export async function deliverPush(endpoint: string, p256dh: string, auth: string, payload: unknown): Promise<Outcome> {
+  const cap = capture();
+  if (cap) {
+    if (captureFails(cap)) return { kind: "failed", why: "test failure" };
+    if (endpoint.includes("gone")) return { kind: "gone" };
+    cap.pushes.push({ endpoint, payload });
+    return { kind: "sent" };
+  }
+  if (!vapidReady()) return { kind: "skipped", why: "push not configured" };
+  if (!endpoint.startsWith("https://")) return { kind: "failed", why: "endpoint must be https" };
+  try {
+    await sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(payload ?? {}), {
+      TTL: 24 * 3600,
+      urgency: "high",
+      timeout: 10_000,
+    });
+    return { kind: "sent" };
+  } catch (e) {
+    const status = (e as { statusCode?: number }).statusCode;
+    if (status === 404 || status === 410) return { kind: "gone" };
+    return { kind: "failed", why: status ? `push service returned ${status}` : "network error" };
+  }
+}
