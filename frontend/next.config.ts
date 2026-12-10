@@ -25,8 +25,11 @@ const nextConfig: NextConfig = {
   },
   // The browser only ever talks to this origin; /api/* is proxied to the Rust backend so the
   // session cookie is first-party and the backend's Origin check sees the site's own origin.
+  // API routes are being moved from the Rust server into this app (src/app/api). Any /api path
+  // without a route handler here still goes to the Rust API. `fallback` runs after every page and
+  // route handler, dynamic ones included, so a ported route always wins.
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${API}/api/:path*` }];
+    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/api/:path*", destination: `${API}/api/:path*` }] };
   },
   async headers() {
     return [
