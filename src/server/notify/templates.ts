@@ -120,7 +120,7 @@ export async function bookingRequested(b: BookingRow) {
     `requested:${b.id}`, "booking_requested", b.guest_email, `Booking request received – ${b.reference}`,
     layout(
       "We received your booking request",
-      `Hello ${b.guest_name}, thank you for choosing Lakeview Stay. We will check your request and, if the dates are free, email you a link to pay ${bdt(b.deposit_amount)}${b.balance_amount > 0 ? " (a 20% deposit)" : ""} and secure them. The dates are not reserved until then.`,
+      `Dear guest, thank you for choosing Lakeview Stay. We will check your request and, if the dates are free, email you a link to pay ${bdt(b.deposit_amount)}${b.balance_amount > 0 ? " (a 20% deposit)" : ""} and secure them. The dates are not reserved until then.`,
       rows(b, p),
       `Keep your reference ${b.reference}. Check its status at ${site()}/booking/status.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
     ),
@@ -163,7 +163,7 @@ export async function paymentRequested(b: BookingRow, token: string) {
     `pay_requested:${b.id}:${shortHash(token)}`, "payment_requested", b.guest_email, `Payment needed to confirm ${b.reference}`,
     layoutRowsButton(
       "Your dates are available. Please pay to confirm.",
-      `Hello ${b.guest_name}, we have approved your request for ${p.name}. We are holding the dates for you. Open the link below to pay ${bdt(b.deposit_amount)} by ${wallets(to)} (you can apply a coupon code there first), then enter your transaction ID (TrxID) on the same page. ${to.payment_instructions}`,
+      `Dear guest, we have approved your request for ${p.name}. We are holding the dates for you. Open the link below to pay ${bdt(b.deposit_amount)} by ${wallets(to)} (you can apply a coupon code there first), then enter your transaction ID (TrxID) on the same page. ${to.payment_instructions}`,
       r, "Pay now", payLink(b, token),
       `If we don't receive payment in time, the dates are released.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
     ),
@@ -180,7 +180,7 @@ export async function bookingRejected(b: BookingRow) {
     `rejected:${b.id}`, "booking_rejected", b.guest_email, `Booking request not accepted – ${b.reference}`,
     layout(
       "We can't accept your request",
-      `Dear ${b.guest_name}, we are sorry, but we can't accept your booking request ${b.reference} at ${p.name} for these dates.${reason}`,
+      `Dear guest, we are sorry, but we can't accept your booking request ${b.reference} at ${p.name} for these dates.${reason}`,
       rows(b, p),
       `Nothing has been charged. You are welcome to request other dates at ${site()}.`,
     ),
@@ -215,7 +215,7 @@ export async function paymentSubmitted(b: BookingRow, method: string, sender: st
     `pay_received_guest:${b.id}:${trxId}`, "payment_received", b.guest_email, `We received your payment details – ${b.reference}`,
     layout(
       "Thank you, we are checking your payment",
-      `Hello ${firstName(b.guest_name)}, we received your ${walletName(method)} payment details for ${p.name}. We check every payment by hand, usually within a few hours, and will email you as soon as your booking is confirmed. Your dates stay held while we check.`,
+      `Dear guest, we received your ${walletName(method)} payment details for ${p.name}. We check every payment by hand, usually within a few hours, and will email you as soon as your booking is confirmed. Your dates stay held while we check.`,
       g,
       `Keep this email as your record.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
     ),
@@ -235,7 +235,7 @@ export async function paymentRejected(b: BookingRow, token: string) {
     `pay_rejected:${b.id}:${shortHash(token)}`, "payment_rejected", b.guest_email, `Payment not verified – ${b.reference}`,
     layoutRowsButton(
       "We could not verify your payment",
-      `Hello ${b.guest_name}, we could not find a payment matching the transaction ID you gave for ${b.reference}. Please check the TrxID and amount, then submit again. Your dates are still held until the time below.`,
+      `Dear guest, we could not find a payment matching the transaction ID you gave for ${b.reference}. Please check the TrxID and amount, then submit again. Your dates are still held until the time below.`,
       r, "Submit payment again", payLink(b, token),
       c.phone ? `Need help? Call or WhatsApp ${c.phone}.` : "Reply to this email if you need help.",
     ),
@@ -252,7 +252,7 @@ export async function bookingExpired(b: BookingRow) {
     `released:${b.id}`, "booking_released", b.guest_email, `Booking released – ${b.reference}`,
     layout(
       "Your booking was released",
-      `Dear ${b.guest_name}, we did not receive payment for ${b.reference} in time, so the dates have been released.`,
+      `Dear guest, we did not receive payment for ${b.reference} in time, so the dates have been released.`,
       rows(b, p),
       `If you already paid, please contact us right away${phoneSuffix(c, (x) => ` on ${x}`)} with your TrxID.`,
     ),
@@ -269,7 +269,7 @@ export async function requestExpired(b: BookingRow) {
     `request_expired:${b.id}`, "request_expired", b.guest_email, `About your request ${b.reference}`,
     layout(
       "We could not reply to your request in time",
-      `Dear ${b.guest_name}, we are sorry: we were not able to reply to your request ${b.reference} for ${p.name} in time, so it has been closed. Nothing has been charged.`,
+      `Dear guest, we are sorry: we were not able to reply to your request ${b.reference} for ${p.name} in time, so it has been closed. Nothing has been charged.`,
       rows(b, p),
       `If you still want to stay, please send a new request at ${site()}${phoneSuffix(c, (x) => ` or call us on ${x}`)}.`,
     ),
@@ -289,7 +289,7 @@ export async function paymentReminder(b: BookingRow) {
     `pay_reminder:${b.id}:${Math.floor(until.getTime() / 1000)}`, "payment_reminder", b.guest_email, `Reminder: payment for ${b.reference}`,
     layout(
       "Reminder: please pay to keep your dates",
-      `Hello ${b.guest_name}, we are still holding ${p.name} for you, but we have not received your payment yet. Please pay and enter your TrxID using the link in our earlier email, or sign in to your account at ${site()}/account.`,
+      `Dear guest, we are still holding ${p.name} for you, but we have not received your payment yet. Please pay and enter your TrxID using the link in our earlier email, or sign in to your account at ${site()}/account.`,
       r, "If payment does not arrive in time, the dates are released.",
     ),
     c.email, b.id,
@@ -303,7 +303,6 @@ export async function bookingConfirmed(b: BookingRow) {
   const p = await queryOne<PropInfo & { area: string }>("SELECT name, check_in_time, check_out_time, area FROM properties WHERE id = $1", [b.property_id]).catch(() => null);
   if (!p) return;
   const c = await contact();
-  const name = firstName(b.guest_name);
   const link = statusLink(b);
   // Money the host has verified; a booking confirmed by hand may have none yet.
   const paid = Number((await queryOne<{ s: number }>(
@@ -334,7 +333,7 @@ export async function bookingConfirmed(b: BookingRow) {
     `<div style="font-family:Montserrat,Arial,sans-serif;background:#F8F4EC;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:28px">` +
     `<div style="font-size:22px;font-weight:800;color:#202020">Lakeview <span style="color:#B51F26">Stay</span></div>` +
     `<h1 style="font-size:22px;color:#202020;margin:22px 0 8px">Your booking is confirmed</h1>` +
-    `<p style="color:#444;line-height:1.6;margin:0">Dear ${esc(name)}, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${esc(p.name)} is confirmed. We can't wait to welcome you.</p>` +
+    `<p style="color:#444;line-height:1.6;margin:0">Dear guest, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${esc(p.name)} is confirmed. We can't wait to welcome you.</p>` +
     `<div style="margin:22px 0;padding:18px;border:2px dashed #B51F26;border-radius:14px;text-align:center;background:#FFF7F6">` +
     `<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#B51F26;font-weight:700">Your booking number</div>` +
     `<div style="font-family:'Courier New',monospace;font-size:28px;font-weight:800;color:#202020;letter-spacing:.06em;margin-top:6px">${esc(b.reference)}</div>` +
@@ -349,7 +348,7 @@ export async function bookingConfirmed(b: BookingRow) {
   const text = [
     "Your booking is confirmed",
     "",
-    `Dear ${name}, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${p.name} is confirmed. We can't wait to welcome you.`,
+    `Dear guest, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${p.name} is confirmed. We can't wait to welcome you.`,
     "",
     `YOUR BOOKING NUMBER: ${b.reference}`,
     "Keep this number. You need it, with your email, to check your booking.",
@@ -382,7 +381,7 @@ export async function bookingCancelled(b: BookingRow) {
     `Booking cancelled – ${b.reference}`,
     layout(
       "Your booking has been cancelled",
-      `Dear ${b.guest_name}, your booking ${b.reference} at ${p.name} has been cancelled.${reason}`,
+      `Dear guest, your booking ${b.reference} at ${p.name} has been cancelled.${reason}`,
       rows(b, p),
       `If you think this is a mistake, please contact us${phoneSuffix(c, (x) => ` on ${x}`)}.`,
     ),
@@ -399,7 +398,7 @@ export async function bookingWithdrawn(b: BookingRow) {
     `withdrawn:${b.id}`, "booking_withdrawn", b.guest_email, `Request withdrawn – ${b.reference}`,
     layout(
       "Your request has been withdrawn",
-      `Hello ${b.guest_name}, you withdrew your booking request ${b.reference} at ${p.name}. Nothing else is needed.`,
+      `Dear guest, you withdrew your booking request ${b.reference} at ${p.name}. Nothing else is needed.`,
       rows(b, p), "We hope to host you another time.",
     ),
     c.email, b.id,
@@ -428,7 +427,7 @@ async function sendDirect(to: string, subject: string, [html, text]: [string, st
 export async function guestVerifyEmail(to: string, name: string, token: string) {
   await sendDirect(to, "Confirm your Lakeview Stay account", layoutWithButton(
     "Confirm your email",
-    `Hello ${name}, welcome to Lakeview Stay. Please confirm your email address to finish creating your account.`,
+    `Dear guest, welcome to Lakeview Stay. Please confirm your email address to finish creating your account.`,
     "Confirm email", `${site()}/account/verify?token=${token}`,
     "This link expires in 24 hours. If you didn't create an account, you can ignore this email.",
   ));
@@ -437,7 +436,7 @@ export async function guestVerifyEmail(to: string, name: string, token: string) 
 export async function guestResetEmail(to: string, name: string, token: string) {
   await sendDirect(to, "Reset your Lakeview Stay password", layoutWithButton(
     "Reset your password",
-    `Hello ${name}, we received a request to reset your Lakeview Stay password.`,
+    `Dear guest, we received a request to reset your Lakeview Stay password.`,
     "Choose a new password", `${site()}/account/reset?token=${token}`,
     "This link expires in 1 hour and can be used once. If you didn't ask for this, you can ignore this email; your password won't change.",
   ));
@@ -446,7 +445,7 @@ export async function guestResetEmail(to: string, name: string, token: string) {
 export async function guestAlreadyRegistered(to: string, name: string) {
   await sendDirect(to, "Your Lakeview Stay account", layoutWithButton(
     "You already have an account",
-    `Hello ${name}, someone (probably you) tried to create a Lakeview Stay account with this email, but you already have one.`,
+    `Dear guest, someone (probably you) tried to create a Lakeview Stay account with this email, but you already have one.`,
     "Sign in", `${site()}/account/login`,
     `Forgot your password? Reset it at ${site()}/account/forgot.`,
   ));
@@ -463,7 +462,7 @@ export async function reviewRequested(b: BookingRow, token: string) {
     `review_request:${b.id}`, "review_request", b.guest_email, `How was your stay at ${p.name}?`,
     layoutWithButton(
       "How was your stay?",
-      `Hello ${firstName(b.guest_name)}, thank you for staying at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}). We would love to hear how it went. It takes a minute: choose a star rating and write a few words. With your permission we may show it on our website.`,
+      `Dear guest, thank you for staying at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}). We would love to hear how it went. It takes a minute: choose a star rating and write a few words. With your permission we may show it on our website.`,
       "Write a review", reviewLink(b, token),
       `This link is just for your booking ${b.reference}.${phoneSuffix(c, (x) => ` Anything we should fix? Call or WhatsApp ${x}.`)}`,
     ),
@@ -514,7 +513,7 @@ export async function checkInDetails(b: BookingRow) {
     `checkin:${b.id}:${b.check_in}`, "check_in", b.guest_email, `Your check-in at ${p.name} – ${shortDate(b.check_in)}`,
     layoutRowsButton(
       "Welcome! Here is everything for your arrival",
-      `Hello ${firstName(b.guest_name)}, we are getting ${p.name} ready for you. Please message us when you are on your way, so someone is there to welcome you and hand over the keys. Bring the ID you shared when booking.`,
+      `Dear guest, we are getting ${p.name} ready for you. Please message us when you are on your way, so someone is there to welcome you and hand over the keys. Bring the ID you shared when booking.`,
       r, "Open in Google Maps", map,
       `${rules.length ? `House rules: ${rules.join("; ")}. ` : ""}Have a lovely stay.`,
     ),
@@ -526,7 +525,7 @@ export async function checkInDetails(b: BookingRow) {
 export async function guestWelcome(to: string, name: string) {
   await sendDirect(to, "Welcome to Lakeview Stay", layoutWithButton(
     "Your account is ready",
-    `Hello ${firstName(name)}, welcome to Lakeview Stay. Your email is confirmed. From your account you can see your bookings, pay for approved requests and leave a review after your stay.`,
+    `Dear guest, welcome to Lakeview Stay. Your email is confirmed. From your account you can see your bookings, pay for approved requests and leave a review after your stay.`,
     "Browse apartments", `${site()}/properties`,
     "Questions about a stay? Just reply to this email.",
   ));
