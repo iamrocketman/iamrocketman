@@ -112,7 +112,7 @@ const finish = (set: string) =>
 async function attempt(c: Claimed) {
   let outcome: Outcome;
   if (c.channel === "EMAIL") {
-    outcome = await deliverEmail(c.recipient, c.subject, c.body_html ?? "", c.body_text ?? "", c.reply_to);
+    outcome = await deliverEmail(c.recipient, c.subject, c.body_html ?? "", c.body_text ?? "", c.reply_to, c.kind);
   } else {
     const sub = /^[0-9a-f-]{36}$/i.test(c.recipient)
       ? await queryOne<{ endpoint: string; p256dh: string; auth: string }>(

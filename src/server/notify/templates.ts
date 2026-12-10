@@ -349,7 +349,7 @@ export async function bookingWithdrawn(b: BookingRow) {
 
 // Account emails go out directly (no outbox): they carry short-lived secrets and can be re-requested.
 async function sendDirect(to: string, subject: string, [html, text]: [string, string]) {
-  const o = await deliverEmail(to, subject, html, text, null);
+  const o = await deliverEmail(to, subject, html, text, (await contact()).email || null);
   if (o.kind === "failed") console.error("email send failed:", subject, o.why);
 }
 

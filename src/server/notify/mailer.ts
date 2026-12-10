@@ -21,8 +21,25 @@ function captureFails(c: Captured) {
   return false;
 }
 
+// Each kind of email goes out from its own address on the EMAIL_FROM domain, under the EMAIL_FROM name,
+// e.g. "Lakeview Stay <pay@lakeviewstay.space>". Kinds not listed use the EMAIL_FROM address itself.
+const SENDERS: Record<string, string> = {
+  booking_requested: "booking", booking_rejected: "booking", booking_withdrawn: "booking", booking_cancelled: "booking",
+  booking_released: "booking", request_expired: "booking",
+  booking_confirmed: "confirmation",
+  payment_requested: "pay", payment_reminder: "pay", payment_rejected: "pay",
+  booking_requested_host: "admin", booking_withdrawn_host: "admin", new_request: "admin", request_reminder: "admin",
+  payment_submitted: "admin", alert: "admin",
+};
+
+/** The From header for one kind of email: EMAIL_FROM with the part before the @ swapped. */
+export function senderFor(from: string, kind: string | null): string {
+  const local = kind ? SENDERS[kind] : undefined;
+  return local ? from.replace(/[^\s<>@]+@/, `${local}@`) : from;
+}
+
 /** Send an email through Resend. Never logs the API key; logs the text only in local development. */
-export async function deliverEmail(to: string, subject: string, html: string, text: string, replyTo: string | null): Promise<Outcome> {
+export async function deliverEmail(to: string, subject: string, html: string, text: string, replyTo: string | null, kind: string | null = null): Promise<Outcome> {
   const cap = capture();
   if (cap) {
     if (captureFails(cap)) return { kind: "failed", why: "test failure" };
@@ -35,7 +52,7 @@ export async function deliverEmail(to: string, subject: string, html: string, te
     else console.warn(`email not configured (RESEND_API_KEY/EMAIL_FROM); skipped: ${subject}`);
     return { kind: "skipped", why: "email not configured" };
   }
-  const body: Record<string, unknown> = { from, to: [to], subject, html, text };
+  const body: Record<string, unknown> = { from: senderFor(from, kind), to: [to], subject, html, text };
   if (replyTo) body.reply_to = replyTo;
   try {
     const r = await fetch("https://api.resend.com/emails", {

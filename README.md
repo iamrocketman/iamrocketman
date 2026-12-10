@@ -179,7 +179,7 @@ Set these in `.env.local` for development (see `.env.example`) and in the Vercel
 | `ALLOWED_ORIGINS` | | Extra allowed origins, comma separated. Vercel deployment and preview URLs are allowed automatically |
 | `COOKIE_SECURE` | | Defaults from `SITE_URL` (https means Secure) |
 | `SESSION_TTL_HOURS` | | Admin session length, default 8 |
-| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com). Without them nothing is sent (in development the text is printed to the console) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com). Without them nothing is sent (in development the text is printed to the console). Each kind of email is sent from its own address on the `EMAIL_FROM` domain: booking@ (requests and updates), confirmation@ (confirmed), pay@ (payment emails), admin@ (host notices and alerts); account emails use the `EMAIL_FROM` address. Guest replies go to the public email in Settings |
 | `ADMIN_NOTIFY_EMAILS` | | Comma-separated host addresses for new requests and payments to verify (added to the address in Admin → Settings). `ADMIN_NOTIFICATION_EMAIL` is the older single-address form |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | prod | Web Push keys for admin notifications. Create once with `npm run vapid-keys`. Changing the pair means every device has to turn notifications on again. Without them push is off and email still works |
 | `CRON_SECRET` | ✓ prod | Protects `/api/cron/daily`; Vercel Cron sends it automatically. Without it the cron route refuses to run |
