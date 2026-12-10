@@ -1,6 +1,6 @@
 # Lakeview Stay
 
-*Stay Comfortably. Feel at Home.* Live at https://lakeviewstay.vercel.app. A direct-booking website for furnished apartments in Uttara, Dhaka. It includes an owner dashboard and Airbnb calendar synchronisation (iCal).
+*Stay Comfortably. Feel at Home.* Live at https://www.lakeviewstay.space. A direct-booking website for furnished apartments in Uttara, Dhaka. It includes an owner dashboard and Airbnb calendar synchronisation (iCal).
 
 ## Screenshots
 
