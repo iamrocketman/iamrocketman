@@ -207,6 +207,20 @@ export async function paymentSubmitted(b: BookingRow, method: string, sender: st
   for (const to of await adminRecipients()) {
     await queue(`pay_submitted:${b.id}:${trxId}:${to}`, "payment_submitted", to, `Payment to verify ${b.reference} – ${p.name}`, msg, b.guest_email, b.id);
   }
+  // The guest's receipt: what they reported, and what happens next.
+  const c = await contact();
+  const g = rows(b, p);
+  g.push(["Amount sent", bdt(b.deposit_amount)], ["Method", walletName(method)], ["From number", sender], ["Transaction ID", trxId]);
+  await queue(
+    `pay_received_guest:${b.id}:${trxId}`, "payment_received", b.guest_email, `We received your payment details – ${b.reference}`,
+    layout(
+      "Thank you, we are checking your payment",
+      `Hello ${firstName(b.guest_name)}, we received your ${walletName(method)} payment details for ${p.name}. We check every payment by hand, usually within a few hours, and will email you as soon as your booking is confirmed. Your dates stay held while we check.`,
+      g,
+      `Keep this email as your record.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
+    ),
+    c.email, b.id,
+  );
 }
 
 /** The host could not find the payment: ask the guest to check and resubmit. */
@@ -412,4 +426,50 @@ export async function reviewSubmitted(bookingId: string, reference: string, prop
       text: `${title}\n\n${body}\n\nOpen Reviews: ${link}`,
     },
   );
+}
+
+type Arrival = PropInfo & { address_line: string; area: string; city: string; latitude: number | null; longitude: number | null; house_rules: string[] };
+
+/** The day before check-in (or straight away if confirmed later): address, times and how to reach us. */
+export async function checkInDetails(b: BookingRow) {
+  const p = await queryOne<Arrival>(
+    "SELECT name, check_in_time, check_out_time, address_line, area, city, latitude, longitude, house_rules FROM properties WHERE id = $1",
+    [b.property_id]).catch(() => null);
+  if (!p) return;
+  const c = await contact();
+  const address = [p.address_line, p.area, p.city].filter((x) => x && x.trim()).join(", ");
+  const r: Rows = [
+    ["Reference", b.reference],
+    ["Apartment", p.name],
+    ["Address", address || "We will send it on WhatsApp"],
+    ["Check-in", `${longDate(b.check_in)} from ${p.check_in_time}`],
+    ["Check-out", `${longDate(b.check_out)} by ${p.check_out_time}`],
+    ["Guests", String(b.guests)],
+  ];
+  if (b.balance_amount > 0) r.push(["Balance to pay at check-in", bdt(b.balance_amount)]);
+  if (c.phone) r.push(["Call or WhatsApp us", c.phone]);
+  const map = p.latitude !== null && p.longitude !== null
+    ? `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || p.name)}`;
+  const rules = p.house_rules.filter((x) => x.trim()).slice(0, 8);
+  await queue(
+    `checkin:${b.id}:${b.check_in}`, "check_in", b.guest_email, `Your check-in at ${p.name} – ${shortDate(b.check_in)}`,
+    layoutRowsButton(
+      "Welcome! Here is everything for your arrival",
+      `Hello ${firstName(b.guest_name)}, we are getting ${p.name} ready for you. Please message us when you are on your way, so someone is there to welcome you and hand over the keys. Bring the ID you shared when booking.`,
+      r, "Open in Google Maps", map,
+      `${rules.length ? `House rules: ${rules.join("; ")}. ` : ""}Have a lovely stay.`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** After a guest confirms their email address: a short welcome from hello@. */
+export async function guestWelcome(to: string, name: string) {
+  await sendDirect(to, "Welcome to Lakeview Stay", layoutWithButton(
+    "Your account is ready",
+    `Hello ${firstName(name)}, welcome to Lakeview Stay. Your email is confirmed. From your account you can see your bookings, pay for approved requests and leave a review after your stay.`,
+    "Browse apartments", `${site()}/properties`,
+    "Questions about a stay? Just reply to this email.",
+  ));
 }

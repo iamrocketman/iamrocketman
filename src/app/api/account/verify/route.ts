@@ -1,10 +1,11 @@
-import { query, queryOne } from "@/server/db";
+import { queryOne } from "@/server/db";
 import { ApiError } from "@/server/errors";
-import { body, bytes, route, str } from "@/server/route";
+import { body, bytes, later, route, str } from "@/server/route";
 import { audit, clientIp, enforce, userAgent } from "@/server/security";
 import { verifyPassword } from "@/server/auth";
 import { consumeToken, createGuestSession, peekToken } from "@/server/guest";
 import { invalidLink, signedIn } from "@/server/account";
+import { guestWelcome } from "@/server/notify/templates";
 
 /** Confirm the email address from the link (with the account password), and sign in. */
 export const POST = route(async (req) => {
@@ -22,7 +23,10 @@ export const POST = route(async (req) => {
       "That isn't the password chosen for this account. If you didn't sign up yourself, or forgot it, reset the password instead.").withField("password");
   // Only now use up the link (guarded against double use).
   if ((await consumeToken(token, "VERIFY")) !== id) throw invalidLink();
-  await query("UPDATE guests SET email_verified_at = COALESCE(email_verified_at, now()), last_login_at = now() WHERE id = $1", [id]);
+  const g = (await queryOne<{ email: string; name: string; first: boolean }>(
+    `UPDATE guests SET email_verified_at = COALESCE(email_verified_at, now()), last_login_at = now() WHERE id = $1
+     RETURNING email, name, (email_verified_at = now()) AS first`, [id]))!;
+  if (g.first) later(() => guestWelcome(g.email, g.name));
   const session = await createGuestSession(id, ip, userAgent(req.headers));
   await audit(null, "guest.verified", "Guest", id, null, ip);
   return signedIn(session, id);

@@ -63,6 +63,7 @@ describe("approval and payment", () => {
     r = await pay(ref, { t: token, method: "bkash", senderNumber: "01811 222333", trxId: "9ab3 cd45ef", amount: 1 });
     expect(r.status, r.text).toBe(200);
     expect([r.json().status, r.json().submittedTrxId]).toEqual(["PAYMENT_SUBMITTED", "9AB3CD45EF"]);
+    expect(outbox.emails.find((m) => m.to === "guest@example.com" && m.subject.startsWith("We received your payment details"))?.text).toContain("9AB3CD45EF");
     const pm = (await queryOne<{ amount: number; review: string }>("SELECT amount, review FROM payments WHERE booking_id = $1", [id]))!;
     expect([pm.amount, pm.review]).toEqual([7200, "SUBMITTED"]);
     expect((await pay(ref, { t: token, method: "BKASH", senderNumber: "01811222333", trxId: "OTHER12345" })).json().code).toBe("ALREADY_HANDLED");

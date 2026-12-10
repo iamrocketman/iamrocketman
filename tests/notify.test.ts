@@ -195,6 +195,19 @@ describe("push and reminders", () => {
     expect(subjects[1].startsWith("Booking released")).toBe(true);
   });
 
+  it("confirmed guests get arrival details once, the day before check-in", async () => {
+    const b = await booking("2030-02-01", "2030-02-03");
+    await query("UPDATE bookings SET status = 'CONFIRMED', check_in = (now() AT TIME ZONE 'Asia/Dhaka')::date + 3, check_out = (now() AT TIME ZONE 'Asia/Dhaka')::date + 5 WHERE id = $1", [b.id]);
+    await tick();
+    const arrival = () => emailsTo("rahim@example.com").filter((m) => m.subject.startsWith("Your check-in at"));
+    expect(arrival().length).toBe(0);
+    await query("UPDATE bookings SET check_in = check_in - 2, check_out = check_out - 2 WHERE id = $1", [b.id]);
+    await tick();
+    await tick();
+    expect(arrival().length).toBe(1);
+    expect(arrival()[0].text).toContain("Google Maps");
+  });
+
   it("guests are asked for a review once, the day after checkout, and their review waits for the host", async () => {
     const host = await signIn("ADMIN", "host@example.com");
     const b = await booking("2030-02-01", "2030-02-03");

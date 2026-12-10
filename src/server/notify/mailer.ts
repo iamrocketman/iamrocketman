@@ -29,6 +29,7 @@ const SENDERS: Record<string, string> = {
   booking_requested: "booking", booking_rejected: "booking", booking_withdrawn: "booking", booking_cancelled: "booking",
   booking_released: "booking", request_expired: "booking", booking_confirmed: "booking",
   payment_requested: "booking", payment_reminder: "booking", payment_rejected: "booking", review_request: "booking",
+  payment_received: "booking", check_in: "booking",
   booking_requested_host: "admin", booking_withdrawn_host: "admin", new_request: "admin", request_reminder: "admin",
   payment_submitted: "admin", alert: "admin", review_submitted: "admin",
 };

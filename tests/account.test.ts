@@ -52,6 +52,7 @@ describe("guest accounts", () => {
     r = await call("POST", "/api/account/verify", { token: second, password: "a-good-password" });
     expect(r.status).toBe(200);
     expect([r.json().email, r.json().phone]).toEqual(["rahim@example.com", "+8801712345678"]);
+    expect(emailTo("rahim@example.com", "Welcome to Lakeview Stay").text).toContain("/properties");
     // single use
     expect((await call("POST", "/api/account/verify", { token: second, password: "a-good-password" })).status).toBe(400);
     r = await call("POST", "/api/account/login", { email: "RAHIM@example.com", password: "a-good-password" });

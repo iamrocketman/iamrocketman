@@ -262,6 +262,7 @@ Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
 ## Limitations and notes
 
 - **iCal is not real-time.** See above. Airbnb's own import refresh interval is outside our control.
+- **Guest emails along the way.** When a guest reports a payment they get a receipt ("we are checking it"); the day before check-in (or straight away if confirmed later) they get the address, times, a Google Maps link, house rules and the balance due; after confirming their account email they get a welcome email from hello@.
 - **Reviews.** The day after checkout, confirmed guests get an email from booking@ with a private link (`/review/{reference}?t=...`; a signed-in guest who owns the booking can open it too). Their review is saved hidden; the host publishes it in Admin -> Reviews, where reviews copied from Airbnb can also be added with their original date. Every published review is on `/reviews`, filterable by apartment.
 - **No payment gateway.** Guests pay by bKash/Nagad/Upay Send Money and report the TrxID; the host checks it by hand. The `payments` table has `provider` and `provider_ref` columns ready for a gateway such as SSLCommerz or the bKash API.
 - **Coming later:** two-factor sign-in and the HOST / CO_HOST role names.
