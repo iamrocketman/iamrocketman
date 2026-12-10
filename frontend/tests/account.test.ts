@@ -4,7 +4,7 @@ import { addDays } from "@/server/dates";
 import { makeProperty } from "./helpers";
 import { call, emailTo, freshDatabasePerTest, outbox, tokenFromEmail } from "./http";
 
-// Ported from backend/tests/account.rs: guest accounts end to end, and the isolation rules.
+// guest accounts end to end, and the isolation rules.
 
 freshDatabasePerTest();
 

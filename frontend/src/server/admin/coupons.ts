@@ -10,7 +10,7 @@ export const COUPON_SELECT = `SELECT c.id, c.code, c.kind, c.value, c.max_uses A
 
 export type CouponInput = { code: string; kind: string; value: number; maxUses: number | null; expiresAt: Date | null; active: boolean; note: string };
 
-/** Parse and validate the coupon body (same shape and messages as the Rust API). */
+/** Parse and validate the coupon body. */
 export function checkCoupon(b: Record<string, unknown> | null): CouponInput {
   const bad = (k: string) => ApiError.badRequest(`Invalid request body: missing or invalid field \`${k}\``);
   if (!b || typeof b.code !== "string") throw bad("code");

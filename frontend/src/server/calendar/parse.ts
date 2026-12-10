@@ -1,7 +1,7 @@
 import "server-only";
 import { addDays, parseTz } from "../dates";
 
-// Strict, minimal iCalendar VEVENT parser (backend/src/calendar/parse.rs). All-day DATE values
+// Strict, minimal iCalendar VEVENT parser. All-day DATE values
 // are taken literally; DATE-TIME values become calendar dates in the property timezone.
 // Output ranges are half-open [start, end).
 

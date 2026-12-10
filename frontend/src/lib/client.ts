@@ -1,6 +1,6 @@
 "use client";
 /**
- * Browser-side calls to the Rust API through the same-origin /api/* rewrite
+ * Browser-side calls to this site's own API (/api/*, same origin)
  * (so the HttpOnly session cookie is first-party and CSRF origin checks pass).
  */
 import type { components } from "./api-types";

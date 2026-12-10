@@ -8,28 +8,15 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
-// Server-only: where the Rust API lives (e.g. https://lakeviewstay-api.fly.dev). Never NEXT_PUBLIC_.
-const API = (process.env.API_INTERNAL_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
-
 const nextConfig: NextConfig = {
   // Booking/availability pages must always render fresh per request; we use the
   // classic dynamic rendering model (connection()) rather than Cache Components.
   cacheComponents: false,
-  // Docker/Fly builds set NEXT_OUTPUT=standalone (frontend/Dockerfile); Vercel and dev don't.
-  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    // Property photos are served by the Rust API at /api/images/{id} (proxied below).
+    // Property photos are served from the database by /api/images/{id}.
     localPatterns: [{ pathname: "/api/images/**" }, { pathname: "/brand/**" }],
-  },
-  // The browser only ever talks to this origin; /api/* is proxied to the Rust backend so the
-  // session cookie is first-party and the backend's Origin check sees the site's own origin.
-  // API routes are being moved from the Rust server into this app (src/app/api). Any /api path
-  // without a route handler here still goes to the Rust API. `fallback` runs after every page and
-  // route handler, dynamic ones included, so a ported route always wins.
-  async rewrites() {
-    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/api/:path*", destination: `${API}/api/:path*` }] };
   },
   async headers() {
     return [

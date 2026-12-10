@@ -9,7 +9,7 @@ import { FeedFetchError } from "@/server/calendar/fetch";
 import type { Captured } from "@/server/notify/mailer";
 
 // Call route handlers in src/app/api the way the browser would (no server needed), like the
-// Rust tests' `call()` against the router. Each test starts from an empty database.
+// Each test starts from an empty database.
 
 const API = path.resolve(import.meta.dirname, "..", "src", "app");
 export const ORIGIN = "http://localhost:3000";
@@ -32,6 +32,12 @@ function resolveRoute(urlPath: string): { file: string; params: Record<string, s
         const r = walk(path.join(dir, d.name), i + 1, { ...params, [m[1]]: decodeURIComponent(parts[i]) });
         if (r) return r;
       }
+    }
+    // A catch-all folder ([...name]) takes the rest of the path, after every specific match.
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      const m = d.isDirectory() && /^\[\.\.\.(\w+)\]$/.exec(d.name);
+      const f = m && path.join(dir, d.name, "route.ts");
+      if (m && f && existsSync(f)) return { file: f, params: { ...params, [m[1]]: parts.slice(i).map(decodeURIComponent) as unknown as string } };
     }
     return null;
   };

@@ -9,7 +9,7 @@ const ADMIN_PUBLIC = new Set(["/admin/login", "/admin/sw.js", "/admin/manifest.w
 
 /**
  * Optimistic redirect only: sends visitors without a session cookie to the right login page.
- * Real authorisation happens in the Rust API on every request.
+ * Real authorisation happens in the API route handlers on every request.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

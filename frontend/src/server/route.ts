@@ -24,7 +24,7 @@ export function route<P = Record<string, never>>(fn: (req: Request, params: P) =
   };
 }
 
-/** Private (account/admin) answers are never cached; nothing is MIME-sniffed (as in the Rust API). */
+/** Private (account/admin) answers are never cached; nothing is MIME-sniffed. */
 function withHeaders(req: Request, res: Response): Response {
   try {
     const path = new URL(req.url).pathname;
@@ -36,7 +36,7 @@ function withHeaders(req: Request, res: Response): Response {
   }
 }
 
-/** Parse a JSON body with the same error messages as the Rust API. */
+/** Parse a JSON body; malformed or missing JSON is a 400. */
 export async function body<T>(req: Request, maxBytes = 256 * 1024): Promise<T> {
   const ct = req.headers.get("content-type") ?? "";
   if (!ct.toLowerCase().includes("application/json")) throw ApiError.badRequest("Expected a JSON body");
@@ -95,7 +95,7 @@ export async function flushLater() {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A UUID path segment (400 otherwise, as the Rust router did). */
+/** A UUID path segment (400 otherwise). */
 export function uuid(v: string, what = "id"): string {
   if (!UUID_RE.test(v)) throw ApiError.badRequest(`Invalid URL: ${what} is not a valid id`);
   return v.toLowerCase();

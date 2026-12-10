@@ -5,7 +5,7 @@ import { createBooking } from "@/server/booking/service";
 import { addExternalEvent, makeProperty, stay } from "./helpers";
 import { call, freshDatabasePerTest, outbox, signIn, type Resp } from "./http";
 
-// Ported from backend/tests/flow.rs: approval, payment, verification, coupons and roles.
+// approval, payment, verification, coupons and roles.
 
 freshDatabasePerTest();
 

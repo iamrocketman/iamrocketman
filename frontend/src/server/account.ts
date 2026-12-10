@@ -6,7 +6,7 @@ import { GUEST_COOKIE, cookieHeader } from "./auth";
 import { GUEST_SESSION_TTL_SECS, MIN_PASSWORD, type GuestUser } from "./guest";
 import { json } from "./route";
 
-// Helpers for /api/account/* (backend/src/http/account.rs). A guest's bookings are those made
+// Helpers for /api/account/*. A guest's bookings are those made
 // while signed in (guest_id) plus any with the guest's verified email.
 
 export const accepted = (message: string) => json({ message }, { status: 202 });

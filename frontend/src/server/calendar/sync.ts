@@ -6,7 +6,7 @@ import { lockPropertyCalendar } from "../booking/availability";
 import { fetchCalendarText } from "./fetch";
 import { buildIcs, parseIcs, type ExportEvent } from "./parse";
 
-// iCal synchronisation (backend/src/calendar/sync.rs). Polling only; dates only. A failed sync
+// iCal synchronisation. Polling only; dates only. A failed sync
 // keeps previously imported events, so dates stay blocked (fail closed).
 
 const PAST_KEEP_DAYS = 60;

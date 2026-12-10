@@ -4,7 +4,7 @@ import { ApiError } from "./errors";
 import { tokenHash } from "./auth";
 import type { GuestUser } from "./guest";
 
-// Guest payment page (backend/src/http/pay.rs). Access needs the secret from the emailed link,
+// Guest payment page. Access needs the secret from the emailed link,
 // or a signed-in guest account that owns the booking. Amounts always come from the booking.
 
 export async function findPayable(reference: string, t: string | null, guest: GuestUser | null): Promise<string> {

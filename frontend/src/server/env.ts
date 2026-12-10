@@ -1,6 +1,6 @@
 import "server-only";
 
-/** Read an env var; empty strings count as unset (as in the Rust API's config.rs). */
+/** Read an env var; empty strings count as unset. */
 function env(name: string): string | undefined {
   const v = process.env[name];
   return v && v.trim() ? v.trim() : undefined;
@@ -18,12 +18,12 @@ for (const host of [env("VERCEL_URL"), env("VERCEL_BRANCH_URL"), env("VERCEL_PRO
   if (host && !allowed.includes(`https://${host}`)) allowed.push(`https://${host}`);
 }
 
-/** Server configuration, read once per instance. Mirrors backend/src/config.rs. */
+/** Server configuration, read once per instance. */
 export const config = {
   databaseUrl: env("DATABASE_URL"),
   siteUrl: siteOrigin,
-  /** Base URL for links to this API (iCal export); the site itself serves /api. */
-  publicApiUrl: (env("PUBLIC_API_URL") ?? siteOrigin).replace(/\/+$/, ""),
+  /** Base URL for links to this API (iCal export): the site itself serves /api. */
+  publicApiUrl: siteOrigin.replace(/\/+$/, ""),
   allowedOrigins: allowed,
   cookieSecure: (() => {
     const v = env("COOKIE_SECURE");

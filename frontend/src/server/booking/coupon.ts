@@ -6,7 +6,7 @@ import { alreadyHandled } from "./flow";
 import { splitDeposit } from "./rules";
 import { BOOKING_COLS, type BookingRow } from "./model";
 
-// Coupon codes (backend/src/booking/coupon.rs). Applied on the payment page before paying; the
+// Coupon codes. Applied on the payment page before paying; the
 // discount comes off the total (and so the deposit and balance), all worked out here.
 
 /** Trimmed, upper-case, no inner spaces. */

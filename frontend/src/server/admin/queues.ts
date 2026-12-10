@@ -6,7 +6,7 @@ import { findConflicts } from "../booking/availability";
 import { bookingDto, type BookingRow } from "../booking/model";
 import type { AdminUser } from "../auth";
 
-// Host work queues (backend/src/http/admin_flow.rs).
+// Host work queues.
 
 export const QUEUE_SELECT = `SELECT b.id, b.reference, b.property_id AS "propertyId", p.name AS "propertyName", b.status, b.guest_name AS "guestName",
     b.guest_phone AS "guestPhone", b.guest_email AS "guestEmail", b.check_in AS "checkIn", b.check_out AS "checkOut", b.nights, b.guests,
@@ -21,7 +21,7 @@ export type QueueItem = Record<string, unknown> & {
   availability?: string; clashes?: string[]; payment?: unknown; calendarCheckedAt?: Date | null; calendarProblem?: boolean;
 };
 
-/** Defaults for the fields the Rust struct always serialised. */
+/** Defaults for fields every queue item carries. */
 export const queueDefaults = (it: QueueItem): QueueItem => ({ availability: "", clashes: [], payment: null, calendarCheckedAt: null, calendarProblem: false, ...it });
 
 export async function withAvailability(items: QueueItem[]): Promise<QueueItem[]> {

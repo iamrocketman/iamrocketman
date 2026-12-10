@@ -1,6 +1,6 @@
 import "server-only";
 
-/** One error contract for the whole API: `{ code, message, field?, errors?, data? }` (backend/src/error.rs). */
+/** One error contract for the whole API: `{ code, message, field?, errors?, data? }`. */
 export class ApiError extends Error {
   field?: string;
   errors?: Record<string, string>;

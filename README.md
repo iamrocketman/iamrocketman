@@ -27,23 +27,25 @@
 *Screenshots are from local development. Floretta Apartments (Sector 10) has real photos and its address; the other listing is still a placeholder. The account screenshots use sample bookings.*
 
 ```
-backend/    Rust API: Axum, Tokio, SQLx (PostgreSQL), Argon2, tower-http, tracing, utoipa
-frontend/   Next.js 16 App Router site and admin UI: TypeScript, Tailwind 4, shadcn/ui, Lucide
+frontend/   Next.js 16 App Router app on Vercel: site, admin UI and the API (route handlers);
+            TypeScript, Tailwind 4, shadcn/ui, Lucide, node-postgres, Argon2, Vitest
 dev/        Local PostgreSQL for development and tests (embedded-postgres, no Docker needed)
 ```
 
 ## Architecture
 
 ```
-Browser ──► Next.js (Vercel) ──/api/* rewrite──► Rust API (Fly.io / Railway) ──► PostgreSQL (Neon)
-              │ server components                ▲   │
-              └── fetch API_INTERNAL_URL ────────┘   └── every 30 min: fetch Airbnb .ics, import
-                                                        Airbnb fetches /api/ical/{token}.ics
+Browser ──► Next.js on Vercel ──► PostgreSQL (Neon)
+              ├─ pages (server components call the API handlers in-process)
+              ├─ /api/* route handlers (all business logic)
+              └─ daily cron /api/cron/daily ─► fetch Airbnb .ics, reminders, clean-up
+Airbnb fetches /api/ical/{token}.ics
 ```
 
-- **Modular monolith in Rust.** All business logic, validation, authorisation and database access is in `backend/`. Its modules are `booking` (rules, availability, transactional service), `calendar` (iCal parse, export, SSRF-safe fetch, sync, scheduler), `auth`, `security` (rate limits, CSRF, audit), `notify` (email) and `http` (REST handlers and OpenAPI).
-- **The frontend contains no backend logic.** Server components call the API with `fetch`, and browser code calls same-origin `/api/*`, which Next rewrites to the API. Because of that rewrite, the admin session cookie is first-party, the browser never learns the API's address, and the backend's Origin check sees the site's own origin. No database credentials exist in the frontend.
-- **OpenAPI.** The spec is served at `GET /api/openapi.json` (signed-in admins only, since it lists the admin routes), or run `lakeviewstay-api openapi`. The frontend's TypeScript types are generated from it with `npm run gen:api`.
+- **One Next.js app** in `frontend/`, hosted on Vercel. All business logic, validation, authorisation and database access live in `frontend/src/server/` (`booking` rules, availability and transactional service; `calendar` parse, export, SSRF-safe fetch and sync; `auth`, `guest`, `security` (rate limits, CSRF, audit), `notify` (outbox, email, push) and `admin`). The REST API is `frontend/src/app/api/**/route.ts`; every file there imports `server-only` code, so none of it reaches the browser.
+- **Pages** call the same handlers directly (`src/lib/api.ts`), and browser code calls same-origin `/api/*`, so the session cookies are first-party and the Origin check sees the site's own origin.
+- **Background work without a server:** after API requests (and whenever the admin app polls for new work), the app runs due reminders, expiries and queued messages, and re-imports Airbnb calendars at most every 30 minutes. A Vercel Cron job (`vercel.json`) calls `/api/cron/daily` once a day as the backstop.
+- **OpenAPI.** `frontend/openapi.json` describes the API and is served at `GET /api/openapi.json` (signed-in admins only, since it lists the admin routes). The frontend's TypeScript types are generated from it with `npm run gen:api`; edit the spec by hand when the API changes.
 
 ### Booking correctness (the core guarantee)
 
@@ -54,7 +56,7 @@ Browser ──► Next.js (Vercel) ──/api/* rewrite──► Rust API (Fly.i
 - Before an admin confirms a request, the property's Airbnb calendars are re-imported if they are older than 5 minutes. A guest request triggers the same refresh after 30 minutes.
 - Nights, totals, minimum and maximum stay, guest limits, the advance window and "not in the past" are all enforced server-side. Prices are whole BDT (`BIGINT`).
 
-Tests prove this against a real PostgreSQL. In `backend/tests/booking.rs`, 20 concurrent confirmed bookings for overlapping dates race over 20 connections, and exactly one wins. Another test shows the constraint rejects raw SQL overlaps.
+Tests prove this against a real PostgreSQL. In `frontend/tests/booking.test.ts`, 20 concurrent confirmed bookings for overlapping dates race over 20 connections, and exactly one wins. Another test shows the constraint rejects raw SQL overlaps.
 
 ### Approval and payment flow
 
@@ -74,13 +76,13 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 - **Payment link for WhatsApp:** approve and "not received" return the guest's link once (only its hash is stored); the admin shows it with Copy and WhatsApp buttons for that browser tab. "Make a new one" issues a fresh link and the old one stops working.
 - **Check-ins** (`/admin/checkins`) lists confirmed stays in the next 7 days with money still due; "received" records the exact balance.
 - Every action is a conditional update: a second click, a second device or a stale page gets `409 ALREADY_HANDLED` and the page refreshes. Every action is written to the audit log and shown in the booking's History.
-- Unpaid holds expire on their own (checked on every booking, approval and once a minute); the guest gets a "booking released" email.
+- Unpaid holds expire on their own (checked on every booking and approval, after API traffic, and by the daily cron); the guest gets a "booking released" email.
 - The payment link secret is stored only as a hash, sent to the API in the `X-Pay-Token` header (never in an API URL), and replaced when a payment is rejected. Signed-in guests can also pay from their account.
 - Both admin roles can handle bookings; only ADMIN can change settings, users and payment numbers.
 
 ### Notifications and alerts
 
-- **Outbox:** every email and push is first written to `notification_outbox` with an event-specific dedupe key (so a retried request or a second click never sends twice), then sent at once. A worker runs every 30 seconds: it claims due rows with `FOR UPDATE SKIP LOCKED` and a 2-minute lease (safe with several replicas), retries failures after 1 min, 5 min, 30 min and then every 2 h, and after **5 failures** marks the row DEAD and raises a `NOTIFICATION_FAILED` alert. Message content is erased once a row is finished, and finished rows are deleted after 30 days.
+- **Outbox:** every email and push is first written to `notification_outbox` with an event-specific dedupe key (so a retried request or a second click never sends twice), then sent at once. Due retries are sent after API traffic and by the daily cron: they are claimed with `FOR UPDATE SKIP LOCKED` and a 2-minute lease (safe with several replicas), retries failures after 1 min, 5 min, 30 min and then every 2 h, and after **5 failures** marks the row DEAD and raises a `NOTIFICATION_FAILED` alert. Message content is erased once a row is finished, and finished rows are deleted after 30 days.
 - **Web Push** (no third-party push service): the API signs with VAPID (ES256) and encrypts each message itself (RFC 8291 `aes128gcm`, checked against the RFC test vector). Hosts turn it on per device in **Admin -> Account**; subscriptions are only accepted for the real push services (Google, Mozilla, Apple, Microsoft), are removed when the push service says they are gone, and are deleted when a user is deactivated. Lock-screen text carries the reference and first name only. Endpoints and keys are never logged.
 - **Installable admin:** `/admin` is a small PWA (`public/admin/manifest.webmanifest` and `sw.js`, scope `/admin`). **iPhone needs it added to the Home Screen** before it can receive notifications; the admin shows how in Safari.
 - **Hosts are told** about new requests and payments to verify (push and email), get a reminder push after a request has waited **2 h** and **12 h**, and the guest gets one email reminder when less than 2 h of the payment window is left.
@@ -91,7 +93,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 ### Airbnb calendar sync (iCal)
 
 - **Import:** per property, paste Airbnb's *Export calendar* URL in Admin → Properties → Calendar sync.
-  - A scheduler syncs every `SYNC_INTERVAL_MINUTES` (default 30). A `pg_try_advisory_lock` ensures one sync at a time, even with several instances.
+  - Calendars are re-imported at most every 30 minutes while the site has traffic, before every approval and booking request, and once a day by the cron. A database rate-limit row ensures one sync run at a time across instances.
   - There are **Sync now** buttons and a per-calendar log showing last attempt, last success, last error and counts.
   - Events are upserted by `(calendar_id, UID)`: added, updated, or removed when they disappear from the feed. The same feed never produces duplicates.
 - **Fails closed:** if a feed can't be fetched or parsed, the previously imported dates are **kept** and the error is shown in the dashboard.
@@ -105,7 +107,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 - With every website request, guests give their **permanent address**, an **emergency contact** (name and phone), the **names of the other adults** staying, and a **photo of their NID, passport or driving licence**. They must also tick: "*I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay.*" The exact wording and the time they agreed are saved with the booking.
 - The browser shrinks the ID photo to a JPEG of at most 1800 px (typically 100–300 KB) before upload, which also removes location data. The server accepts only real JPEG/PNG/WebP images, up to 5 MB.
 - These details live in their own table (`booking_guest_details`) and are shown **only in the admin**, on the booking page ("Guest identity"). The ID photo appears only when you click "Show ID photo"; it is never cached, and every view is written to the audit log. Guests' own account pages, the status lookup and emails never include them.
-- **ID photos are deleted automatically** 90 days after check-out, or 30 days after a request is declined or cancelled; the rest of the record stays. Change `KEEP_ID_DAYS_*` in `backend/src/booking/details.rs` if you need a different period.
+- **ID photos are deleted automatically** 90 days after check-out, or 30 days after a request is declined or cancelled; the rest of the record stays. Change `KEEP_ID_DAYS_*` in `frontend/src/server/booking/details.ts` if you need a different period.
 - Bookings you add yourself in the admin don't need these details.
 
 ### Guest accounts
@@ -124,10 +126,10 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 |---|---|
 | Passwords | Argon2id (`argon2` crate), at least 12 characters; hashing runs on a blocking thread; constant-time-ish login using a dummy hash for unknown emails |
 | Sessions | Random 256-bit token in an `HttpOnly; Secure; SameSite=Lax` cookie; only its SHA-256 hash is stored; expiry and revocation on logout, password change and deactivation |
-| Authorisation | Every `/api/admin/*` handler requires the `AdminUser` extractor, which returns 401 without a valid session. Roles: ADMIN (everything) and STAFF (bookings, payments, manual blocks, photos, reviews and Sync now; property details, calendar connections, settings, users and the audit log are ADMIN-only). The Next `proxy.ts` redirect is only a UX convenience |
+| Authorisation | Every `/api/admin/*` handler calls `requireAdmin`, which returns 401 without a valid session. Roles: ADMIN (everything) and STAFF (bookings, payments, manual blocks, photos, reviews and Sync now; property details, calendar connections, settings, users and the audit log are ADMIN-only). The Next `proxy.ts` redirect is only a UX convenience |
 | CSRF | SameSite=Lax cookie plus an Origin allow-list on every non-GET request (cross-site writes get 403) |
 | Rate limits | Stored in PostgreSQL (works across instances): login 10 per 15 min per email and per IP; booking requests 6 per 10 min per IP and 5 per hour per email; sync 30 per 10 min; plus a honeypot field |
-| Input | All input validated and normalised in Rust with per-field 422 errors; control characters stripped; React escapes output; JSON-LD is `<`-escaped |
+| Input | All input validated and normalised on the server with per-field 422 errors; control characters stripped; React escapes output; JSON-LD is `<`-escaped |
 | Uploads | JPEG, PNG or WebP only, detected by **magic bytes** (not the extension or the client's content type); 8 MB per file; stored in PostgreSQL and served with `nosniff` |
 | Errors | Database and internal errors are logged server-side; clients get a generic message with a code |
 | Privacy | The exact address is never returned by public endpoints; calendar URLs are masked in API responses; the export feed has no personally identifiable information (PII) |
@@ -135,7 +137,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 
 ## Database schema
 
-Migrations are in `backend/migrations/` and are applied automatically on server start, or with `lakeviewstay-api migrate`.
+Migrations are in `frontend/db/migrations/` and are applied with `npm run db:migrate` (recorded in `_sqlx_migrations`, so databases created by the old Rust API carry on).
 
 | Table | Purpose |
 |---|---|
@@ -159,108 +161,72 @@ Migrations are in `backend/migrations/` and are applied automatically on server 
 
 ## Configuration
 
-### Backend (`backend/.env`, see `backend/.env.example`)
+Set these in `frontend/.env.local` for development (see `frontend/.env.example`) and in the Vercel project for production. Never commit real values; `.gitignore` excludes every `.env*` file except `.env.example`.
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✓ | PostgreSQL URL. On Neon use the **direct** (non-pooled) connection string with `sslmode=require` |
-| `SITE_URL` | ✓ prod | Public site URL; always allowed as an Origin; used in email links |
-| `ALLOWED_ORIGINS` | | Extra allowed origins, comma separated (e.g. Vercel preview URLs) |
-| `PUBLIC_API_URL` | | Base URL for iCal export links (default `SITE_URL`, which goes through the rewrite) |
-| `COOKIE_SECURE` | | `true` (default). Set `false` only for local http |
-| `SESSION_TTL_HOURS` | | Default 8 |
-| `CLIENT_IP_HEADER` | ✓ prod | `x-forwarded-for` behind the Vercel rewrite (see Limitations) |
-| `SYNC_INTERVAL_MINUTES` | | iCal import interval, default 30, minimum 5 |
-| `DISABLE_SCHEDULER` | | `1` disables the in-process scheduler |
-| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com); without them emails are skipped and logged |
-| `ADMIN_NOTIFY_EMAILS` | | Comma-separated host addresses for new requests and payments to verify (added to the address in Admin → Settings) |
-| `ADMIN_NOTIFICATION_EMAIL` | | Older single-address form of the above; still read |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | prod | Web Push keys for admin notifications. Create once with `lakeviewstay-api vapid-keys`; the subject is a `mailto:` or `https:` contact. Changing the pair means every device has to turn notifications on again. Without them push is off and email still works |
-| `DB_MAX_CONNECTIONS`, `PORT`, `RUST_LOG`, `LOG_FORMAT` | | Default 10, 8080, info, text (use `json` in production) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | | Only read by `lakeviewstay-api create-admin` |
-
-### Frontend (`frontend/.env.local`, see `frontend/.env.example`)
-
-| Variable | Description |
-|---|---|
-| `API_INTERNAL_URL` | **Server-only** URL of the Rust API (e.g. `https://lakeviewstay-api.fly.dev`). Used by server components and the `/api/*` rewrite |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL for canonical links, the sitemap and Open Graph |
-
-Never commit `.env` files. `.gitignore` excludes every `.env*` file except the `.env.example` files.
+| `DATABASE_URL` | ✓ | PostgreSQL URL. On Neon use the **pooled** (`-pooler`) connection string with `sslmode=require` |
+| `SITE_URL`, `NEXT_PUBLIC_SITE_URL` | ✓ prod | Public site URL (no trailing slash): email links, canonical URLs, sitemap, the allowed Origin, and `Secure` cookies when https |
+| `ALLOWED_ORIGINS` | | Extra allowed origins, comma separated. Vercel deployment and preview URLs are allowed automatically |
+| `COOKIE_SECURE` | | Defaults from `SITE_URL` (https means Secure) |
+| `SESSION_TTL_HOURS` | | Admin session length, default 8 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com). Without them nothing is sent (in development the text is printed to the console) |
+| `ADMIN_NOTIFY_EMAILS` | | Comma-separated host addresses for new requests and payments to verify (added to the address in Admin → Settings). `ADMIN_NOTIFICATION_EMAIL` is the older single-address form |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | prod | Web Push keys for admin notifications. Create once with `npm run vapid-keys`. Changing the pair means every device has to turn notifications on again. Without them push is off and email still works |
+| `CRON_SECRET` | ✓ prod | Protects `/api/cron/daily`; Vercel Cron sends it automatically. Without it the cron route refuses to run |
+| `DB_MAX_CONNECTIONS` | | Connections per server instance, default 5 |
 
 ## Local development
 
-Prerequisites: Rust (stable) and Node 20+.
+Prerequisite: Node 20+.
 
 ```bash
 # 1. PostgreSQL (separate terminal; data in ./.devdb)
 cd dev && npm install && npm run db
 
-# 2. API
-cd backend
-cp .env.example .env    # DATABASE_URL=postgres://islamstay:islamstay@127.0.0.1:54329/islamstay_app, COOKIE_SECURE=false
-cargo run -- seed       # amenities and two clearly marked PLACEHOLDER apartments (price 0 = not bookable)
-ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' cargo run -- create-admin
-cargo run               # http://127.0.0.1:8080  (runs migrations, starts the scheduler)
-
-# 3. Website
+# 2. Website and API
 cd frontend
-cp .env.example .env.local
+cp .env.example .env.local   # DATABASE_URL=postgres://islamstay:islamstay@127.0.0.1:54329/islamstay_app
 npm install
-npm run dev             # http://localhost:3000 ; admin at /admin
+npm run db:migrate
+npm run db:seed              # amenities and two clearly marked PLACEHOLDER apartments (price 0 = not bookable)
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' npm run create-admin
+npm run dev                  # http://localhost:3000 ; admin at /admin
 ```
 
-Tests:
+Tests (the dev Postgres must be running; they use a throwaway `lakeview_test` database that is recreated each run):
 
 ```bash
-cd backend && cargo test        # 42 tests: unit, booking concurrency, calendar sync, HTTP end-to-end (every admin route, roles, dashboard maths)
-cd frontend && npm run typecheck && npm run lint && npm run build
+cd frontend
+npm test                     # 56 tests: booking concurrency, iCal, guest accounts, approval and payment, every admin route, roles, notifications, calendar sync
+npm run typecheck && npm run lint && npm run build
 ```
-
-`#[sqlx::test]` creates a fresh, migrated database per test from `DATABASE_URL`, so the dev Postgres must be running.
-
-After changing API types, run `cargo run -- openapi > ../frontend/openapi.json` and then `npm run gen:api` in `frontend/`.
 
 ## Deployment
 
 ### 1. Neon (PostgreSQL)
 
-1. Create a project and database in a region near your API (e.g. Singapore, `ap-southeast-1`).
-2. Copy the **direct** connection string (not the `-pooler` host). The API keeps its own pool and uses session-level advisory locks.
+1. Create a project and database near your users (e.g. Singapore, `ap-southeast-1`).
+2. Copy the **pooled** connection string (the `-pooler` host): serverless functions open many short connections.
+3. Apply migrations and create the admin from your computer, against Neon:
+   ```bash
+   cd frontend
+   DATABASE_URL='postgres://…-pooler…neon.tech/…?sslmode=require' npm run db:migrate
+   DATABASE_URL='…' npm run db:seed          # only for a new, empty database
+   DATABASE_URL='…' ADMIN_EMAIL=you@… ADMIN_PASSWORD='…' npm run create-admin
+   ```
 
-### 2. API on Fly.io (recommended) or Railway
-
-**Fly.io, from the dashboard ("Launch from GitHub"):** the repository root has a `Dockerfile` and `fly.toml` (app `lakeviewstay`, region `sin`) that build the API from `backend/`, so the launcher finds them. Keep region **Singapore (sin)**, add the secrets below in the launch form, and deploy. The website itself goes to Vercel (step 3).
-
-**Website on Fly.io (instead of Vercel):** `frontend/Dockerfile` and `frontend/fly.toml` (app `lakeviewstay-web`, region `sin`) build a standalone Next.js server. In the Fly dashboard, launch from GitHub with **working directory `frontend`**, or run `cd frontend && fly launch --copy-config --no-deploy && fly deploy`. The API address and site URL are build arguments in `frontend/fly.toml`; change them there if your app names or domain differ. Until your domain points at the website, add `ALLOWED_ORIGINS=https://lakeviewstay-web.fly.dev` to the API's secrets so logins from that address are accepted.
-
-**Fly.io, from the command line** (`backend/fly.toml`; region `sin`; one machine always on so the scheduler runs):
-
-```bash
-cd backend
-fly launch --no-deploy --copy-config      # pick an app name; update `app` in fly.toml
-fly secrets set DATABASE_URL='postgres://…neon.tech/…?sslmode=require' \
-  SITE_URL='https://your-domain.com' COOKIE_SECURE=true \
-  RESEND_API_KEY='…' EMAIL_FROM='Lakeview Stay <bookings@your-domain.com>' \
-  VAPID_PUBLIC_KEY='…' VAPID_PRIVATE_KEY='…' VAPID_SUBJECT='mailto:you@your-domain.com'
-# VAPID keys: run `cargo run -- vapid-keys` locally once and keep them
-fly deploy
-fly ssh console -C "lakeviewstay-api seed"                 # once
-fly ssh console -C "sh -c 'ADMIN_EMAIL=you@… ADMIN_PASSWORD=… lakeviewstay-api create-admin'"
-```
-
-**Railway (website + API + database in one project):** follow [docs/RAILWAY.md](docs/RAILWAY.md). Each part has its own `railway.json` (`backend/` and `frontend/`), the website reaches the API over Railway's private network, and the API listens on IPv6 and IPv4 for that.
-
-Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
-
-### 3. Website on Vercel
+### 2. Vercel
 
 1. Import the repository and set the **Root Directory** to `frontend`.
-2. Set the environment variables `API_INTERNAL_URL=https://<your-api>.fly.dev` and `NEXT_PUBLIC_SITE_URL=https://your-domain.com`.
-3. Deploy, then add your domain. Make sure `SITE_URL` on the API matches it exactly, with no trailing slash.
-4. In Admin → Properties → *Calendar sync*:
+2. Add the environment variables from [Configuration](#configuration) (Production, and Preview if you use it).
+3. Deploy, then add your domain and make sure `SITE_URL` and `NEXT_PUBLIC_SITE_URL` match it exactly.
+4. The daily cron in `frontend/vercel.json` runs at 20:30 UTC (02:30 in Dhaka). On the Hobby plan Vercel runs it once a day, at some point within that hour.
+5. In Admin → Properties → *Calendar sync*:
    - Copy the export link into Airbnb → *Import calendar*.
    - Paste Airbnb's export link into *Import from Airbnb*.
+
+Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
 
 ## Completed features
 
@@ -283,16 +249,15 @@ Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
   - Calendar connections with sync now, pause, logs, export link and token rotation.
   - Reviews, contact settings, users and roles, audit log, change password.
   - Notifications: Web Push to phones and computers (installable admin app), host reminders, alerts page, and a 10-second live refresh with chime and banner. Emails and pushes go through a retrying outbox.
-- **Platform:** OpenAPI spec, typed frontend client, Docker image, Fly and Railway configs, structured JSON logs and request IDs, graceful shutdown.
+- **Platform:** one Next.js app on Vercel with a daily cron, OpenAPI spec and typed frontend client, and command-line scripts for migrations, seeding, admin accounts and VAPID keys.
 
 ## Limitations and notes
 
 - **iCal is not real-time.** See above. Airbnb's own import refresh interval is outside our control.
 - **No payment gateway.** Guests pay by bKash/Nagad Send Money and report the TrxID; the host checks it by hand. The `payments` table has `provider` and `provider_ref` columns ready for a gateway such as SSLCommerz or the bKash API.
-- **Coming in stage 2:** push notifications (PWA), an email outbox with retries, alerts, reminders and request-approval expiry. Stage 3: two-factor sign-in and the HOST / CO_HOST role names.
-- **Email is optional** and needs a Resend account with a verified sending domain. Without it, nothing is sent and the API logs a warning. WhatsApp links use `wa.me`; there is no WhatsApp API integration.
+- **Coming later:** two-factor sign-in and the HOST / CO_HOST role names.
+- **Email is optional** and needs a Resend account with a verified sending domain. Without it, nothing is sent and the server logs a warning. WhatsApp links use `wa.me`; there is no WhatsApp API integration.
 - **Placeholder content.** The two seeded apartments are labelled *(placeholder)*, have price 0 (so they cannot be booked online), have no photos and are excluded from the sitemap and search indexing. Replace their name, description, location, price, rules and photos, untick *Placeholder*, and fill in Admin → Settings before launch. No property facts were invented.
-- **Client IP for rate limiting** is taken from `CLIENT_IP_HEADER` (first entry). Behind the Vercel rewrite that is `x-forwarded-for`, which Vercel sets. If the header is not configured, per-IP limits are skipped (with a startup warning) rather than lumping all visitors together; per-email limits still apply. On Railway, set `CLIENT_IP_HEADER=x-forwarded-for` as a service variable. Someone calling the API host directly could spoof it, but per-email limits, the honeypot and the database constraint still apply. To close this completely, restrict the API to traffic from your frontend (e.g. a private network or a shared-secret header).
-- **Photos are stored in PostgreSQL.** This is simple and transactional and suits a few dozen photos. For large galleries, move them to object storage (S3 or R2); only `property_images.url` and the upload handler would change.
-- **Deployment configs are provided but were not deployed from here.** The Fly, Railway, Neon and Vercel setups have not been verified against live accounts. Everything else was built and tested locally against a real PostgreSQL (the API, the 42 backend tests, and a production `next build` smoke-tested end to end through the `/api` rewrite).
-- The scheduler runs inside the API process, so the API must stay running. On Fly this is `min_machines_running = 1` with auto-stop off.
+- **Client IP for rate limiting** is the first entry of `x-forwarded-for`, which Vercel sets. Per-email limits, the honeypot and the database constraint apply as well.
+- **Photos are stored in PostgreSQL.** This is simple and transactional and suits a few dozen photos. For large galleries, move them to object storage (S3 or R2); only `property_images.url` and the upload handler would change. Photos over 3.5 MB are shrunk in the browser before upload, because a Vercel function accepts at most about 4.5 MB per request.
+- **Timing on the Hobby plan.** Without a cron more often than daily, reminders, hold expiries and Airbnb imports happen when the site gets traffic (any API request, or an open admin page, which polls every 10 seconds) and at the daily cron. On a completely quiet site they can wait until the next visit or the cron. Unpaid holds are still never counted as taken once their deadline passes, whether or not the clean-up has run.

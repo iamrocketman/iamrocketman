@@ -10,7 +10,7 @@ import { tick } from "@/server/reminders";
 import { addExternalEvent, code, makeProperty, stay } from "./helpers";
 import { call, freshDatabasePerTest, outbox, signIn } from "./http";
 
-// Ported from backend/tests/notify.rs: the outbox (dedupe, claiming, retries, dead letters),
+// the outbox (dedupe, claiming, retries, dead letters),
 // Web Push subscriptions, reminders, expiry and host alerts.
 
 freshDatabasePerTest();

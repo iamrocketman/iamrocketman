@@ -3,7 +3,7 @@ import { query, queryOne, tx, type Db, pool } from "./db";
 import { ApiError } from "./errors";
 import { GUEST_COOKIE, cookieValue, newToken, tokenHash } from "./auth";
 
-// Guest (customer) accounts (backend/src/guest.rs). Separate tables and cookie from admin auth,
+// Guest (customer) accounts. Separate tables and cookie from admin auth,
 // so a guest session can never pass as an administrator. Sessions exist only for verified emails.
 
 export const GUEST_SESSION_TTL_SECS = 30 * 24 * 3600;

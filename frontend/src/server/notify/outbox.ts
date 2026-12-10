@@ -3,7 +3,7 @@ import { query, queryOne, pool } from "../db";
 import type { Db } from "../db";
 import { deliverEmail, deliverPush, type Outcome } from "./mailer";
 
-// Reliable notifications (backend/src/outbox.rs): every booking email and push is written to
+// Reliable notifications: every booking email and push is written to
 // notification_outbox with a dedupe key naming one event, then delivered. A row is claimed with a
 // 2-minute lease so two senders never deliver it twice; failures retry after 1m, 5m, 30m, 2h and
 // the 5th failure marks it DEAD and raises a host alert. Content is erased once a row is finished.

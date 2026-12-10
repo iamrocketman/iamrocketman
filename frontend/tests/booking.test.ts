@@ -4,7 +4,7 @@ import { createBooking } from "@/server/booking/service";
 import * as flow from "@/server/booking/flow";
 import { addExternalEvent, code, makeProperty, stay } from "./helpers";
 
-// Ported from backend/tests/booking.rs: booking integrity against a real Postgres.
+// booking integrity against a real Postgres.
 
 describe("booking integrity", () => {
   it("exactly one of 20 concurrent overlapping confirmed bookings wins", async () => {

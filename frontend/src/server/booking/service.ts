@@ -8,7 +8,7 @@ import { checkStayRules, quote, splitDeposit } from "./rules";
 import { BOOKING_COLS, type BookingRow } from "./model";
 import { insertDetails, type GuestDetails } from "./details";
 
-// Transactional booking operations (backend/src/booking/service.rs). Every write that can make
+// Transactional booking operations. Every write that can make
 // dates unavailable takes the property's advisory lock, re-checks all three availability
 // sources, then writes. The bookings_no_overlap EXCLUDE constraint is the final backstop (23P01).
 

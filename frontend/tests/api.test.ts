@@ -6,7 +6,7 @@ import { purgeOldIdPhotos } from "@/server/booking/details";
 import { addExternalEvent, makeProperty, withGuestDetails } from "./helpers";
 import { call, freshDatabasePerTest, signIn } from "./http";
 
-// Ported from backend/tests/api.rs: the HTTP surface, auth, CSRF, uploads and every admin endpoint.
+// the HTTP surface, auth, CSRF, uploads and every admin endpoint.
 
 freshDatabasePerTest();
 
@@ -313,5 +313,12 @@ describe("daily cron", () => {
     } finally {
       set(prev ?? null);
     }
+  });
+});
+
+describe("unknown API paths", () => {
+  it("get a JSON 404", async () => {
+    const r = await call("GET", "/api/no/such/thing", undefined, null, null);
+    expect([r.status, r.json().code]).toEqual([404, "NOT_FOUND"]);
   });
 });

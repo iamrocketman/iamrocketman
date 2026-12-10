@@ -2,7 +2,7 @@ import "server-only";
 
 export const DEFAULT_TZ = "Asia/Dhaka";
 
-/** A valid IANA zone name, else Asia/Dhaka (backend/src/dates.rs parse_tz). */
+/** A valid IANA zone name, else Asia/Dhaka. */
 export function parseTz(name: string | null | undefined): string {
   try {
     if (name) {

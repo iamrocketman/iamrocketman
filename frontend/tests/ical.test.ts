@@ -5,7 +5,7 @@ const DHAKA = "Asia/Dhaka";
 const AIRBNB =
   "BEGIN:VCALENDAR\r\nPRODID;X-RICAL-TZSOURCE=TZINFO:-//Airbnb Inc//Hosting Calendar 0.8.8//EN\r\nCALSCALE:GREGORIAN\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTEND;VALUE=DATE:20300203\r\nDTSTART;VALUE=DATE:20300201\r\nUID:1418fb94e984-a1b2c3@airbnb.com\r\nDESCRIPTION:Reservation URL: https://www.airbnb.com/hosting/reservations/details/HMABCDEFGH\\nPhone Num\r\n ber (Last 4 Digits): 1234\r\nSUMMARY:Reserved\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTEND;VALUE=DATE:20300215\r\nDTSTART;VALUE=DATE:20300210\r\nUID:7f5d-blocked@airbnb.com\r\nSUMMARY:Airbnb (Not available)\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20300301\r\nDTEND;VALUE=DATE:20300305\r\nUID:cancelled@airbnb.com\r\nSTATUS:CANCELLED\r\nSUMMARY:Reserved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
-describe("iCal parser (ported from backend/src/calendar/parse.rs tests)", () => {
+describe("iCal parser", () => {
   it("airbnb all-day events", () => {
     expect(parseIcs(AIRBNB, DHAKA).events).toEqual([
       { uid: "1418fb94e984-a1b2c3@airbnb.com", summary: "Reserved", start: "2030-02-01", end: "2030-02-03" },

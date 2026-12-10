@@ -8,7 +8,7 @@ import { parseIcs } from "@/server/calendar/parse";
 import { code, makeProperty, stay } from "./helpers";
 import { freshDatabasePerTest } from "./http";
 
-// Ported from backend/tests/calendar.rs: Airbnb import, failures, conflicts and the export.
+// Airbnb import, failures, conflicts and the export.
 
 freshDatabasePerTest();
 

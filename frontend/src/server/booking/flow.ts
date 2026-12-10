@@ -7,7 +7,7 @@ import { findConflicts, lockPropertyCalendar } from "./availability";
 import { expireStaleHolds, unavailableError } from "./service";
 import { BOOKING_COLS, type BookingRow } from "./model";
 
-// The approval and payment flow (backend/src/booking/flow.rs). Every step is a conditional
+// The approval and payment flow. Every step is a conditional
 // update (... WHERE id = $1 AND status = <expected>): if the booking has moved on, nothing
 // changes and the caller gets 409 ALREADY_HANDLED, so a step can never apply twice.
 //

@@ -19,7 +19,7 @@ export default defineConfig({
     environment: "node",
     fileParallelism: false,
     // A throwaway database (created and migrated by tests/setup.ts), and the fixed clock the
-    // Rust tests used: today in Dhaka = 2030-01-10.
+    // tests use: today in Dhaka = 2030-01-10.
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://islamstay:islamstay@127.0.0.1:54329/lakeview_test",
       LAKEVIEW_NOW: "2030-01-10T06:00:00Z",

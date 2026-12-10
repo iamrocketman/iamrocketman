@@ -7,7 +7,7 @@ import { bdt, dhakaTime, esc, longDate, shortDate } from "./format";
 import { deliver, enqueueEmail, notifyHosts } from "./outbox";
 import { deliverEmail } from "./mailer";
 
-// Booking and account emails (backend/src/notify.rs). Wording kept identical. No emojis.
+// Booking and account emails. Wording kept identical. No emojis.
 
 type Rows = [string, string][];
 const site = () => config.siteUrl;

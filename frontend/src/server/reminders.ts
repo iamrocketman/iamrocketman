@@ -14,8 +14,8 @@ import * as notify from "./notify/templates";
 import { esc, dhakaDateTime, shortDate, longDate } from "./notify/format";
 import { looksLikeReservation, syncAll } from "./calendar/sync";
 
-// Time-based checks (backend/src/reminders.rs). Each notice has a dedupe key naming its event,
-// so running these again never repeats a message. Rust ran them every 30 s; on Vercel Hobby
+// Time-based checks. Each notice has a dedupe key naming its event,
+// so running these again never repeats a message. On Vercel Hobby
 // they run after ordinary API traffic (at most once a minute, see `scheduleTick`) and from the
 // daily cron.
 
@@ -122,14 +122,14 @@ async function run() {
 export function scheduleTick() {
   {
     later(async () => {
-      // Airbnb calendars every 30 minutes (as the Rust scheduler did), when there is traffic.
+      // Airbnb calendars every 30 minutes, when there is traffic.
       if (await rateLimit("system:sync", 1, 1800).catch(() => false)) await syncAll("scheduled");
       if (await rateLimit("system:tick", 1, 60).catch(() => false)) await tick();
     });
   }
 }
 
-/** The daily job: everything the Rust background tasks did, once. */
+/** The daily job (Vercel Cron): every background task, once. */
 export async function daily() {
   const results = await syncAll("scheduled");
   await tick();

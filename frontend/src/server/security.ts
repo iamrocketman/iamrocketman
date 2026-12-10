@@ -35,7 +35,7 @@ export function userAgent(headers: Headers): string | null {
 
 /**
  * CSRF defence for cookie-authenticated, state-changing requests: a browser Origin must be
- * allow-listed; without Origin, reject only explicit cross-site fetches. Same rules as the Rust API.
+ * allow-listed; without Origin, reject only explicit cross-site fetches.
  */
 export function csrfCheck(req: Request) {
   const m = req.method.toUpperCase();

@@ -1,5 +1,5 @@
 // Apply database migrations (db/migrations/NNNN_name.sql) in order, each in a transaction.
-// Records them in _sqlx_migrations exactly as the Rust API's sqlx did (SHA-384 checksum), so a
+// Records them in _sqlx_migrations (sqlx's format: SHA-384 checksum; the API was once Rust), so a
 // database set up by either one works with the other.
 //
 //   DATABASE_URL=postgres://... node scripts/migrate.mjs

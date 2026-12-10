@@ -4,7 +4,7 @@ import dns from "node:dns";
 import net from "node:net";
 import type { LookupFunction } from "node:net";
 
-// SSRF-safe calendar download (backend/src/calendar/fetch.rs): https only, port 443, no
+// SSRF-safe calendar download: https only, port 443, no
 // credentials, every resolved address must be public (checked at connect time, so DNS
 // rebinding can't slip through), manual redirects (max 3, each re-validated), 2 MB cap.
 
@@ -13,7 +13,7 @@ export const MAX_BYTES = 2 * 1024 * 1024;
 export class FeedFetchError extends Error {}
 
 // Private, reserved and special-purpose ranges. BlockList applies the IPv4 rules to IPv4-mapped
-// IPv6 addresses (::ffff:10.0.0.1) too. The whole NAT64 /96 is refused (stricter than Rust).
+// IPv6 addresses (::ffff:10.0.0.1) too. The whole NAT64 /96 is refused.
 const blocked = new net.BlockList();
 for (const [ip, bits] of [
   ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
