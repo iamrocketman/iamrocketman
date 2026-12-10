@@ -48,7 +48,7 @@ export function useAction() {
       if (e instanceof ClientApiError) {
         setError(e.message);
         setFieldErrors(e.errors);
-      } else setError("Something went wrong");
+      } else setError(e instanceof Error && e.name === "UserFacingError" ? e.message : "Something went wrong");
       return undefined;
     } finally {
       setBusy(null);

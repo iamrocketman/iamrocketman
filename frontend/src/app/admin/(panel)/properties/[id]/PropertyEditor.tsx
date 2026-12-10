@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorNote, FieldError, fmtDateTime, Loading, PageHeader, StatusBadge, useAction, useLoad } from "@/components/admin/kit";
 import { api, type Schemas } from "@/lib/client";
+import { fitForUpload } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { PropertyForm } from "../PropertyForm";
 
@@ -49,16 +50,29 @@ export function PropertyEditor({ id }: { id: string }) {
 function Photos({ p, reload }: { p: P; reload: () => void }) {
   const act = useAction();
   const [alt, setAlt] = useState("");
+  const [progress, setProgress] = useState("");
   async function upload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const fd = new FormData(form);
-    if (!(fd.getAll("files") as File[]).some((f) => f.size > 0)) return act.setError("Choose at least one photo");
-    if (await act.run("upload", () => api(`/api/admin/properties/${p.id}/images`, { form: fd }))) {
+    const files = (new FormData(form).getAll("files") as File[]).filter((f) => f.size > 0);
+    if (!files.length) return act.setError("Choose at least one photo");
+    if (files.length > 20) return act.setError("At most 20 photos at once");
+    // One photo per request, so each stays under the hosting request limit.
+    const ok = await act.run("upload", async () => {
+      for (let i = 0; i < files.length; i++) {
+        setProgress(files.length > 1 ? `${i + 1} of ${files.length}` : "");
+        const fd = new FormData();
+        fd.append("alt", alt);
+        fd.append("files", await fitForUpload(files[i]));
+        await api(`/api/admin/properties/${p.id}/images`, { form: fd });
+      }
+    });
+    setProgress("");
+    if (ok) {
       form.reset();
       setAlt("");
-      reload();
     }
+    reload();
   }
   async function move(i: number, d: number) {
     const ids = p.images.map((x) => x.id);
@@ -80,9 +94,9 @@ function Photos({ p, reload }: { p: P; reload: () => void }) {
         <CardHeader><CardTitle>Upload photos</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={upload} className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1.5"><Label htmlFor="files">JPEG, PNG or WebP · max 8 MB each · up to 20 at once</Label><Input id="files" name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple className="w-80" /></div>
+            <div className="space-y-1.5"><Label htmlFor="files">JPEG, PNG or WebP · up to 20 at once (large photos are shrunk before upload)</Label><Input id="files" name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple className="w-80" /></div>
             <div className="min-w-60 flex-1 space-y-1.5"><Label htmlFor="alt">Description (for accessibility & SEO)</Label><Input id="alt" name="alt" value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="e.g. Living room with sofa and balcony" /></div>
-            <Button disabled={act.busy === "upload"}><ImagePlus /> {act.busy === "upload" ? "Uploading…" : "Upload"}</Button>
+            <Button disabled={act.busy === "upload"}><ImagePlus /> {act.busy === "upload" ? `Uploading${progress ? ` ${progress}` : ""}…` : "Upload"}</Button>
           </form>
           <div className="mt-3"><ErrorNote>{act.error}</ErrorNote></div>
         </CardContent>

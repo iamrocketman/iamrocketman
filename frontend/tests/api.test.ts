@@ -295,3 +295,23 @@ describe("roles and the full admin surface", () => {
     expect([det.guestDetails.hasIdPhoto, typeof det.guestDetails.idPhotoPurgedAt, det.guestDetails.emergencyName]).toEqual([false, "string", "Karim Uddin"]);
   });
 });
+
+describe("daily cron", () => {
+  it("runs only with the cron secret", async () => {
+    const prev = process.env.CRON_SECRET;
+    const { config } = await import("@/server/env");
+    const set = (v: string | null) => ((config as { cronSecret: string | null }).cronSecret = v);
+    try {
+      set(null);
+      expect((await call("GET", "/api/cron/daily", undefined, null, null, { authorization: "Bearer " })).status).toBe(401);
+      set("a-cron-secret-for-tests");
+      expect((await call("GET", "/api/cron/daily", undefined, null, null)).status).toBe(401);
+      expect((await call("GET", "/api/cron/daily", undefined, null, null, { authorization: "Bearer wrong" })).status).toBe(401);
+      const r = await call("GET", "/api/cron/daily", undefined, null, null, { authorization: "Bearer a-cron-secret-for-tests" });
+      expect(r.status, r.text).toBe(200);
+      expect(r.json()).toMatchObject({ calendars: 0, calendarFailures: 0 });
+    } finally {
+      set(prev ?? null);
+    }
+  });
+});

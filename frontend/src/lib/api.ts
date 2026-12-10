@@ -1,9 +1,10 @@
 /**
- * Server-side access to the Rust API (server components / route handlers only).
- * All business logic lives in the Rust backend; this module only fetches JSON.
- * API_INTERNAL_URL is a server-only env var (never exposed to the browser).
+ * Server-side access to the API (server components only). The API is this app's own route
+ * handlers (src/app/api), so pages call them in-process: no network hop, same validation,
+ * same JSON shapes and errors as the browser gets.
  */
-import { cookies } from "next/headers";
+import "server-only";
+import { cookies, headers as requestHeaders } from "next/headers";
 import type { components } from "./api-types";
 
 export type Schemas = components["schemas"];
@@ -17,8 +18,39 @@ export const SESSION_COOKIE = "lakeviewstay_session";
 /** Guest (customer) account session cookie — separate from the admin one. */
 export const GUEST_COOKIE = "lakeviewstay_guest";
 
-function base() {
-  return (process.env.API_INTERNAL_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
+type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+type Route = [RegExp, string[], () => Promise<{ GET?: unknown }>];
+
+// Every GET a page makes. A path not listed here is a bug: it throws rather than going to the network.
+const ROUTES: Route[] = [
+  [/^\/api\/properties$/, [], () => import("@/app/api/properties/route")],
+  [/^\/api\/properties\/([^/]+)$/, ["slug"], () => import("@/app/api/properties/[slug]/route")],
+  [/^\/api\/reviews$/, [], () => import("@/app/api/reviews/route")],
+  [/^\/api\/amenities$/, [], () => import("@/app/api/amenities/route")],
+  [/^\/api\/settings$/, [], () => import("@/app/api/settings/route")],
+  [/^\/api\/auth\/me$/, [], () => import("@/app/api/auth/me/route")],
+  [/^\/api\/pay\/([^/]+)$/, ["reference"], () => import("@/app/api/pay/[reference]/route")],
+  [/^\/api\/account\/me$/, [], () => import("@/app/api/account/me/route")],
+  [/^\/api\/account\/bookings$/, [], () => import("@/app/api/account/bookings/route")],
+  [/^\/api\/account\/bookings\/([^/]+)$/, ["reference"], () => import("@/app/api/account/bookings/[reference]/route")],
+];
+
+async function dispatch(path: string, headers: Record<string, string>): Promise<Response> {
+  const url = new URL(path, "http://internal");
+  for (const [re, names, load] of ROUTES) {
+    const m = re.exec(url.pathname);
+    if (!m) continue;
+    const params = Object.fromEntries(names.map((n, i) => [n, decodeURIComponent(m[i + 1])]));
+    const handler = (await load()).GET as Handler;
+    // Keep the visitor's address so per-IP rate limits still apply to page loads.
+    const h = await requestHeaders();
+    for (const k of ["x-forwarded-for", "x-real-ip", "user-agent", "host"]) {
+      const v = h.get(k);
+      if (v && !(k in headers)) headers[k] = v;
+    }
+    return handler(new Request(`http://${headers.host ?? "localhost"}${url.pathname}${url.search}`, { headers }), { params: Promise.resolve(params) });
+  }
+  throw new Error(`apiGet: no handler for ${url.pathname}`);
 }
 
 export class ApiError extends Error {
@@ -38,7 +70,7 @@ export async function apiGet<T>(path: string, opts: { auth?: boolean; guest?: bo
     const c = (await cookies()).get(name);
     if (c) headers.cookie = `${name}=${c.value}`;
   }
-  const res = await fetch(`${base()}${path}`, { headers, cache: "no-store" });
+  const res = await dispatch(path, headers);
   if (!res.ok) {
     let body: Schemas["ErrorBody"] | null = null;
     try {
