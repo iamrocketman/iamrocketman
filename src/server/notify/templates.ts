@@ -296,22 +296,80 @@ export async function paymentReminder(b: BookingRow) {
   );
 }
 
+export const statusLink = (b: BookingRow) => `${site()}/booking/status?ref=${encodeURIComponent(b.reference)}`;
+
+/** Payment verified (or confirmed by the host): the guest's confirmation, with the booking number up front. */
 export async function bookingConfirmed(b: BookingRow) {
-  const p = await propInfo(b);
+  const p = await queryOne<PropInfo & { area: string }>("SELECT name, check_in_time, check_out_time, area FROM properties WHERE id = $1", [b.property_id]).catch(() => null);
   if (!p) return;
   const c = await contact();
-  const r = rows(b, p);
-  if (b.balance_amount > 0) r.push(["Balance to pay at check-in", bdt(b.balance_amount)]);
-  await queue(
-    `confirmed:${b.id}`, "booking_confirmed", b.guest_email, `Booking confirmed – ${b.reference}`,
-    layout(
-      "Your stay is confirmed",
-      `Hello ${b.guest_name}, your booking at ${p.name} is confirmed. We look forward to hosting you.`,
-      r,
-      `Address and arrival details will be shared before check-in.${phoneSuffix(c, (x) => ` Phone/WhatsApp: ${x}.`)}`,
-    ),
-    c.email, b.id,
-  );
+  const name = firstName(b.guest_name);
+  const link = statusLink(b);
+  // Money the host has verified; a booking confirmed by hand may have none yet.
+  const paid = Number((await queryOne<{ s: number }>(
+    "SELECT COALESCE(sum(amount), 0)::bigint AS s FROM payments WHERE booking_id = $1 AND review = 'VERIFIED'", [b.id]).catch(() => null))?.s ?? 0);
+  const due = Math.max(0, b.total_amount - paid);
+  const details: Rows = [
+    ["Apartment", p.area ? `${p.name}, ${p.area}` : p.name],
+    ["Check-in", `${longDate(b.check_in)}, from ${p.check_in_time}`],
+    ["Check-out", `${longDate(b.check_out)}, by ${p.check_out_time}`],
+    ["Stay", `${b.nights} night${b.nights > 1 ? "s" : ""}, ${b.guests} guest${b.guests > 1 ? "s" : ""}`],
+  ];
+  const money: Rows = [["Total for your stay", bdt(b.total_amount)]];
+  if (b.discount_amount > 0 && b.coupon_code) money.push([`Coupon ${b.coupon_code}`, `−${bdt(b.discount_amount)} (already taken off)`]);
+  if (paid > 0) money.push(["Paid", bdt(paid)]);
+  money.push(due > 0 ? ["To pay at check-in", bdt(due)] : ["Left to pay", "Nothing, you are all paid"]);
+
+  const td = (rows: Rows) => rows
+    .map(([k, v]) => `<tr><td style="padding:7px 16px 7px 0;color:#777;vertical-align:top">${esc(k)}</td><td style="padding:7px 0;color:#202020;font-weight:600">${esc(v)}</td></tr>`)
+    .join("");
+  const h2 = (t: string) => `<h2 style="font-size:15px;color:#202020;margin:24px 0 4px">${esc(t)}</h2>`;
+  const steps = [
+    `The day before check-in we will email you the full address, a map link and arrival tips.`,
+    due > 0 ? `Please have ${bdt(due)} ready at check-in (cash, bKash, Nagad or Upay).` : `Your stay is fully paid, so there is nothing to pay on arrival.`,
+    `Bring the photo ID you shared when booking. We check it at the door.`,
+    `Need to change something? Reply to this email or contact us with your booking number.`,
+  ];
+  const html =
+    `<div style="font-family:Montserrat,Arial,sans-serif;background:#F8F4EC;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:28px">` +
+    `<div style="font-size:22px;font-weight:800;color:#202020">Lakeview <span style="color:#B51F26">Stay</span></div>` +
+    `<h1 style="font-size:22px;color:#202020;margin:22px 0 8px">Your booking is confirmed</h1>` +
+    `<p style="color:#444;line-height:1.6;margin:0">Dear ${esc(name)}, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${esc(p.name)} is confirmed. We can't wait to welcome you.</p>` +
+    `<div style="margin:22px 0;padding:18px;border:2px dashed #B51F26;border-radius:14px;text-align:center;background:#FFF7F6">` +
+    `<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#B51F26;font-weight:700">Your booking number</div>` +
+    `<div style="font-family:'Courier New',monospace;font-size:28px;font-weight:800;color:#202020;letter-spacing:.06em;margin-top:6px">${esc(b.reference)}</div>` +
+    `<div style="font-size:13px;color:#777;margin-top:6px">Keep this number. You need it, with your email, to check your booking.</div></div>` +
+    `<p style="margin:0 0 8px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#B51F26;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px">View my booking</a></p>` +
+    h2("Your stay") + `<table style="font-size:14px">${td(details)}</table>` +
+    h2("Payment") + `<table style="font-size:14px">${td(money)}</table>` +
+    h2("What happens next") + `<ol style="color:#444;font-size:14px;line-height:1.6;padding-left:20px;margin:6px 0">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` +
+    `<p style="color:#777;font-size:13px;line-height:1.6;margin-top:22px">Check your booking any time at ${esc(site())}/booking/status with your booking number and this email address.` +
+    `${esc(phoneSuffix(c, (x) => ` Questions? Call or WhatsApp us on ${x}.`))}</p>` +
+    `<p style="color:#444;font-size:14px;margin-top:18px">See you soon,<br><b>The Lakeview Stay team</b></p></div></div>`;
+  const text = [
+    "Your booking is confirmed",
+    "",
+    `Dear ${name}, ${paid > 0 ? "thank you. We have received your payment and your" : "good news: your"} stay at ${p.name} is confirmed. We can't wait to welcome you.`,
+    "",
+    `YOUR BOOKING NUMBER: ${b.reference}`,
+    "Keep this number. You need it, with your email, to check your booking.",
+    `View my booking: ${link}`,
+    "",
+    "Your stay",
+    ...details.map(([k, v]) => `${k}: ${v}`),
+    "",
+    "Payment",
+    ...money.map(([k, v]) => `${k}: ${v}`),
+    "",
+    "What happens next",
+    ...steps.map((x, n) => `${n + 1}. ${x}`),
+    "",
+    `Check your booking any time at ${site()}/booking/status with your booking number and this email address.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp us on ${x}.`)}`,
+    "",
+    "See you soon,",
+    "The Lakeview Stay team",
+  ].join("\n");
+  await queue(`confirmed:${b.id}`, "booking_confirmed", b.guest_email, `Booking confirmed – your booking number is ${b.reference}`, [html, text], c.email, b.id);
 }
 
 export async function bookingCancelled(b: BookingRow) {

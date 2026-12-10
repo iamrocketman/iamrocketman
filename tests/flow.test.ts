@@ -84,6 +84,10 @@ describe("approval and payment", () => {
     expect((await queryOne<{ method: string }>("SELECT method FROM payments WHERE trx_id = $1", ["NEWTRX7788"]))!.method).toBe("UPAY");
     r = await post(host, id, "verify-payment");
     expect(r.json().status, r.text).toBe("CONFIRMED");
+    const conf = outbox.emails.find((m) => m.to === "guest@example.com" && m.subject === `Booking confirmed – your booking number is ${ref}`);
+    expect(conf?.text).toContain(`YOUR BOOKING NUMBER: ${ref}`);
+    expect(conf?.text).toContain(`/booking/status?ref=${ref}`);
+    expect(conf?.text).toContain("Paid: ");
     expect((await post(host, id, "verify-payment")).json().code).toBe("ALREADY_HANDLED");
     d = (await call("GET", `/api/admin/bookings/${id}`, undefined, host)).json();
     expect([d.amountPaid, d.booking.paymentStatus]).toEqual([7200, "PARTIALLY_PAID"]);

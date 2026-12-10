@@ -10,7 +10,7 @@ import { BOOKING_STATUS as STATUS, DEFAULT_STATUS, PAYMENT_STATUS as PAYMENT } f
 
 type Status = Schemas["BookingStatusDto"];
 
-export function StatusLookup() {
+export function StatusLookup({ defaultReference = "" }: { defaultReference?: string }) {
   const [result, setResult] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,7 +24,7 @@ export function StatusLookup() {
     try {
       setResult(await api<Status>("/api/bookings/lookup", { json: { reference: String(f.get("reference") ?? "").trim(), email: String(f.get("email") ?? "").trim() } }));
     } catch (err) {
-      setError(err instanceof ClientApiError && err.status === 404 ? "We couldn't find a booking with that reference and email." : err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof ClientApiError && err.status === 404 ? "We couldn't find a booking with that booking number and email." : err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setPending(false);
     }
@@ -35,12 +35,12 @@ export function StatusLookup() {
     <>
       <form onSubmit={submit} className="card mt-8 space-y-4 p-6">
         <div>
-          <label className="label" htmlFor="ref">Booking reference</label>
-          <input id="ref" name="reference" required maxLength={20} autoComplete="off" placeholder="LS-XXXXXXXX" className="field font-mono uppercase" />
+          <label className="label" htmlFor="ref">Booking number</label>
+          <input id="ref" name="reference" required maxLength={20} autoComplete="off" placeholder="LS-XXXXXXXX" defaultValue={defaultReference} className="field font-mono uppercase" />
         </div>
         <div>
           <label className="label" htmlFor="em">Email</label>
-          <input id="em" name="email" type="email" required autoComplete="email" className="field" />
+          <input id="em" name="email" type="email" required autoComplete="email" autoFocus={!!defaultReference} className="field" />
         </div>
         {error && <p role="alert" className="rounded-xl bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
         <button className="btn btn-primary w-full" disabled={pending}>
