@@ -5,8 +5,7 @@ import { queryOne, query, type Db, pool } from "./db";
 import { ApiError } from "./errors";
 import { config } from "./env";
 
-// Passwords: Argon2id (m=19456, t=2, p=1; existing hashes from the old Rust API use the same
-// parameters). Session tokens: 32 random bytes, base64url; only SHA-256(token) is stored.
+// Passwords: Argon2id (m=19456, t=2, p=1). Session tokens: 32 random bytes, base64url; only SHA-256(token) is stored.
 export const SESSION_COOKIE = "lakeviewstay_session";
 export const GUEST_COOKIE = "lakeviewstay_guest";
 

@@ -1,6 +1,6 @@
 # Lakeview Stay
 
-*Stay Comfortably. Feel at Home.* A direct-booking website for furnished apartments in Uttara, Dhaka. It includes an owner dashboard and Airbnb calendar synchronisation (iCal).
+*Stay Comfortably. Feel at Home.* Live at https://lakeviewstay.vercel.app. A direct-booking website for furnished apartments in Uttara, Dhaka. It includes an owner dashboard and Airbnb calendar synchronisation (iCal).
 
 ## Screenshots
 
@@ -29,7 +29,7 @@
 ```
 frontend/   Next.js 16 App Router app on Vercel: site, admin UI and the API (route handlers);
             TypeScript, Tailwind 4, shadcn/ui, Lucide, node-postgres, Argon2, Vitest
-dev/        Local PostgreSQL for development and tests (embedded-postgres, no Docker needed)
+dev/        Local PostgreSQL for development and tests (embedded-postgres)
 ```
 
 ## Architecture
@@ -137,7 +137,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 
 ## Database schema
 
-Migrations are in `frontend/db/migrations/` and are applied with `npm run db:migrate` (recorded in `_sqlx_migrations`, so databases created by the old Rust API carry on).
+Migrations are in `frontend/db/migrations/` and are applied with `npm run db:migrate` (recorded in the `_sqlx_migrations` table).
 
 | Table | Purpose |
 |---|---|

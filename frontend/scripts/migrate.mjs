@@ -1,6 +1,6 @@
 // Apply database migrations (db/migrations/NNNN_name.sql) in order, each in a transaction.
-// Records them in _sqlx_migrations (sqlx's format: SHA-384 checksum; the API was once Rust), so a
-// database set up by either one works with the other.
+// Records each one in _sqlx_migrations with a SHA-384 checksum, and refuses to run if an applied
+// file has since changed.
 //
 //   DATABASE_URL=postgres://... node scripts/migrate.mjs
 import { readdirSync, readFileSync } from "node:fs";
