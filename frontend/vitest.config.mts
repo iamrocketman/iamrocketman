@@ -1,5 +1,10 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import { createECDH } from "node:crypto";
+
+// Throwaway VAPID keys for this run only, so push code paths are exercised (messages are captured, not sent).
+const ecdh = createECDH("prime256v1");
+ecdh.generateKeys();
 
 export default defineConfig({
   resolve: {
@@ -22,6 +27,9 @@ export default defineConfig({
       SITE_URL: "http://localhost:3000",
       COOKIE_SECURE: "false",
       CLIENT_IP_HEADER: "x-forwarded-for",
+      VAPID_PUBLIC_KEY: ecdh.getPublicKey().toString("base64url"),
+      VAPID_PRIVATE_KEY: ecdh.getPrivateKey().toString("base64url").padStart(43, "A"),
+      VAPID_SUBJECT: "mailto:test@example.com",
     },
     globalSetup: ["tests/setup.ts"],
   },

@@ -39,3 +39,13 @@ export async function code(p: Promise<unknown>): Promise<string> {
   }
   return "NO_ERROR";
 }
+
+export const TEST_ID_PHOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
+
+/** Add the personal details a website booking request needs. */
+export function withGuestDetails<T extends Record<string, unknown>>(body: T) {
+  return {
+    ...body, homeAddress: "House 5, Road 3, Dhanmondi, Dhaka", emergencyName: "Karim Uddin", emergencyPhone: "+8801811111111",
+    otherAdults: ["Salma Begum"], idPhoto: TEST_ID_PHOTO, acceptTerms: true,
+  } as T & Record<string, unknown>;
+}

@@ -3,6 +3,9 @@ import path from "node:path";
 import { beforeEach } from "vitest";
 import { pool } from "@/server/db";
 import { flushLater } from "@/server/route";
+import { upsertAdmin } from "@/server/auth";
+import { setFeedSource } from "@/server/calendar/sync";
+import { FeedFetchError } from "@/server/calendar/fetch";
 import type { Captured } from "@/server/notify/mailer";
 
 // Call route handlers in src/app/api the way the browser would (no server needed), like the
@@ -35,6 +38,7 @@ function resolveRoute(urlPath: string): { file: string; params: Record<string, s
   return walk(API, 0, {});
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- test responses are checked field by field
 export type Resp = { status: number; headers: Headers; text: string; json: () => any; cookie: () => string };
 
 export async function call(method: string, url: string, body?: unknown, cookie?: string | null, origin: string | null = ORIGIN, extra: Record<string, string> = {}): Promise<Resp> {
@@ -44,11 +48,12 @@ export async function call(method: string, url: string, body?: unknown, cookie?:
   const mod = await import(/* @vite-ignore */ r.file);
   const handler = mod[method];
   const headers: Record<string, string> = { "x-forwarded-for": "198.51.100.9", ...extra };
-  if (body !== undefined) headers["content-type"] = "application/json";
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers["content-type"] = "application/json";
   if (cookie) headers.cookie = cookie;
   if (origin) headers.origin = origin;
   if (!handler) return { status: 405, headers: new Headers(), text: "", json: () => null, cookie: () => "" };
-  const req = new Request(u, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const req = new Request(u, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   const res: Response = await handler(req, { params: Promise.resolve(r.params) });
   await flushLater();
   const text = await res.text();
@@ -89,6 +94,20 @@ export function tokenFromEmail(to: string, subject: string) {
 const KEEP = new Set(["_sqlx_migrations", "site_settings"]);
 let tables: string[] | null = null;
 
+/** No network in tests: calendar feeds are offline unless a test installs its own source. */
+export const offlineFeeds = async (): Promise<string> => {
+  throw new FeedFetchError("offline");
+};
+
+/** A throwaway user of the given role, signed in through the real login route. */
+export async function signIn(role: "ADMIN" | "STAFF" = "ADMIN", email = `${role.toLowerCase()}@example.test`): Promise<string> {
+  await upsertAdmin(email, "a-long-test-password", role === "ADMIN" ? "Host" : "Co-host");
+  await pool().query("UPDATE users SET role = $2 WHERE email = $1", [email, role]);
+  const r = await call("POST", "/api/auth/login", { email, password: "a-long-test-password" });
+  if (r.status !== 200) throw new Error(`login failed: ${r.status} ${r.text}`);
+  return r.cookie();
+}
+
 /** Empty every table (except migrations) and reset site settings, before each test. */
 export function freshDatabasePerTest() {
   beforeEach(async () => {
@@ -99,5 +118,6 @@ export function freshDatabasePerTest() {
     outbox.emails.length = 0;
     outbox.pushes.length = 0;
     outbox.failNext = 0;
+    setFeedSource(offlineFeeds);
   });
 }

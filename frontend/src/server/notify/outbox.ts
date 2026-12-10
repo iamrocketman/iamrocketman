@@ -10,7 +10,7 @@ import { deliverEmail, deliverPush, type Outcome } from "./mailer";
 
 export const MAX_ATTEMPTS = 5;
 
-function backoffSecs(attempts: number) {
+export function backoffSecs(attempts: number) {
   return attempts <= 1 ? 60 : attempts === 2 ? 300 : attempts === 3 ? 1800 : 7200;
 }
 

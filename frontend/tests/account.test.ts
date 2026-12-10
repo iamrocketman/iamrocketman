@@ -74,8 +74,8 @@ describe("guest accounts", () => {
 
   it("a guest session is not an admin session, and cross-site is blocked", async () => {
     const cookie = await signupAndVerify("guest@example.com");
-    expect((await call("GET", "/api/auth/me", undefined, cookie)).status).toBe(401);
-    expect((await call("GET", "/api/auth/me", undefined, cookie.replace("lakeviewstay_guest=", "lakeviewstay_session="))).status).toBe(401);
+    expect((await call("GET", "/api/admin/dashboard", undefined, cookie)).status).toBe(401);
+    expect((await call("GET", "/api/admin/dashboard", undefined, cookie.replace("lakeviewstay_guest=", "lakeviewstay_session="))).status).toBe(401);
     const r = await call("POST", "/api/account/login", { email: "guest@example.com", password: "a-good-password" }, null, "https://evil.example");
     expect(r.status).toBe(403);
   });

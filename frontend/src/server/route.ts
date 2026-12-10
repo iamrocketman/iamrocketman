@@ -92,3 +92,12 @@ export function later(fn: () => Promise<unknown>) {
 export async function flushLater() {
   while (pendingLater.length) await Promise.all(pendingLater.splice(0));
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A UUID path segment (400 otherwise, as the Rust router did). */
+export function uuid(v: string, what = "id"): string {
+  if (!UUID_RE.test(v)) throw ApiError.badRequest(`Invalid URL: ${what} is not a valid id`);
+  return v.toLowerCase();
+}
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
