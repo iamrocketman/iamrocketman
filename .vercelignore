@@ -1,0 +1,11 @@
+# Never upload local data, secrets or build output with `vercel deploy`.
+.devdb
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+dev
+**/node_modules
+frontend/.next
+docs/screenshots
