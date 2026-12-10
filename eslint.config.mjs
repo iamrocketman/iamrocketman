@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local database helper and its data.
+    "dev/**",
+    ".devdb/**",
   ]),
 ]);
 

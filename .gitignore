@@ -8,9 +8,9 @@
 
 # --- Node / Next.js ---
 node_modules/
-/frontend/.next/
-/frontend/out/
-/frontend/coverage/
+/.next/
+/out/
+/coverage/
 *.tsbuildinfo
 next-env.d.ts
 .vercel

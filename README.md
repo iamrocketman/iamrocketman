@@ -26,10 +26,19 @@
 
 *Screenshots are from local development. Floretta Apartments (Sector 10) has real photos and its address; the other listing is still a placeholder. The account screenshots use sample bookings.*
 
+One Next.js 16 app, deployed to Vercel as a whole: the website, the admin and the API.
+TypeScript, Tailwind 4, shadcn/ui, Lucide, node-postgres, Argon2, Vitest.
+
 ```
-frontend/   Next.js 16 App Router app on Vercel: site, admin UI and the API (route handlers);
-            TypeScript, Tailwind 4, shadcn/ui, Lucide, node-postgres, Argon2, Vitest
-dev/        Local PostgreSQL for development and tests (embedded-postgres)
+src/app/            pages: public site, guest account, admin
+src/app/api/        the API (route handlers, run as Vercel functions)
+src/server/         business logic and database access (server-only)
+src/components/     UI components;  src/lib/  shared client and page helpers
+db/migrations/      PostgreSQL schema
+scripts/            migrate, seed, create-admin, vapid-keys
+tests/              Vitest tests against a real PostgreSQL
+vercel.json         daily cron
+dev/                local PostgreSQL for development and tests (embedded-postgres)
 ```
 
 ## Architecture
@@ -42,10 +51,10 @@ Browser ──► Next.js on Vercel ──► PostgreSQL (Neon)
 Airbnb fetches /api/ical/{token}.ics
 ```
 
-- **One Next.js app** in `frontend/`, hosted on Vercel. All business logic, validation, authorisation and database access live in `frontend/src/server/` (`booking` rules, availability and transactional service; `calendar` parse, export, SSRF-safe fetch and sync; `auth`, `guest`, `security` (rate limits, CSRF, audit), `notify` (outbox, email, push) and `admin`). The REST API is `frontend/src/app/api/**/route.ts`; every file there imports `server-only` code, so none of it reaches the browser.
+- **One Next.js app**, front end and back end together, hosted on Vercel. All business logic, validation, authorisation and database access live in `src/server/` (`booking` rules, availability and transactional service; `calendar` parse, export, SSRF-safe fetch and sync; `auth`, `guest`, `security` (rate limits, CSRF, audit), `notify` (outbox, email, push) and `admin`). The REST API is `src/app/api/**/route.ts`; every file there imports `server-only` code, so none of it reaches the browser.
 - **Pages** call the same handlers directly (`src/lib/api.ts`), and browser code calls same-origin `/api/*`, so the session cookies are first-party and the Origin check sees the site's own origin.
 - **Background work without a server:** after API requests (and whenever the admin app polls for new work), the app runs due reminders, expiries and queued messages, and re-imports Airbnb calendars at most every 30 minutes. A Vercel Cron job (`vercel.json`) calls `/api/cron/daily` once a day as the backstop.
-- **OpenAPI.** `frontend/openapi.json` describes the API and is served at `GET /api/openapi.json` (signed-in admins only, since it lists the admin routes). The frontend's TypeScript types are generated from it with `npm run gen:api`; edit the spec by hand when the API changes.
+- **OpenAPI.** `openapi.json` describes the API and is served at `GET /api/openapi.json` (signed-in admins only, since it lists the admin routes). The frontend's TypeScript types are generated from it with `npm run gen:api`; edit the spec by hand when the API changes.
 
 ### Booking correctness (the core guarantee)
 
@@ -56,7 +65,7 @@ Airbnb fetches /api/ical/{token}.ics
 - Before an admin confirms a request, the property's Airbnb calendars are re-imported if they are older than 5 minutes. A guest request triggers the same refresh after 30 minutes.
 - Nights, totals, minimum and maximum stay, guest limits, the advance window and "not in the past" are all enforced server-side. Prices are whole BDT (`BIGINT`).
 
-Tests prove this against a real PostgreSQL. In `frontend/tests/booking.test.ts`, 20 concurrent confirmed bookings for overlapping dates race over 20 connections, and exactly one wins. Another test shows the constraint rejects raw SQL overlaps.
+Tests prove this against a real PostgreSQL. In `tests/booking.test.ts`, 20 concurrent confirmed bookings for overlapping dates race over 20 connections, and exactly one wins. Another test shows the constraint rejects raw SQL overlaps.
 
 ### Approval and payment flow
 
@@ -107,7 +116,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 - With every website request, guests give their **permanent address**, an **emergency contact** (name and phone), the **names of the other adults** staying, and a **photo of their NID, passport or driving licence**. They must also tick: "*I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay.*" The exact wording and the time they agreed are saved with the booking.
 - The browser shrinks the ID photo to a JPEG of at most 1800 px (typically 100–300 KB) before upload, which also removes location data. The server accepts only real JPEG/PNG/WebP images, up to 5 MB.
 - These details live in their own table (`booking_guest_details`) and are shown **only in the admin**, on the booking page ("Guest identity"). The ID photo appears only when you click "Show ID photo"; it is never cached, and every view is written to the audit log. Guests' own account pages, the status lookup and emails never include them.
-- **ID photos are deleted automatically** 90 days after check-out, or 30 days after a request is declined or cancelled; the rest of the record stays. Change `KEEP_ID_DAYS_*` in `frontend/src/server/booking/details.ts` if you need a different period.
+- **ID photos are deleted automatically** 90 days after check-out, or 30 days after a request is declined or cancelled; the rest of the record stays. Change `KEEP_ID_DAYS_*` in `src/server/booking/details.ts` if you need a different period.
 - Bookings you add yourself in the admin don't need these details.
 
 ### Guest accounts
@@ -137,7 +146,7 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 
 ## Database schema
 
-Migrations are in `frontend/db/migrations/` and are applied with `npm run db:migrate` (recorded in the `_sqlx_migrations` table).
+Migrations are in `db/migrations/` and are applied with `npm run db:migrate` (recorded in the `_sqlx_migrations` table).
 
 | Table | Purpose |
 |---|---|
@@ -161,7 +170,7 @@ Migrations are in `frontend/db/migrations/` and are applied with `npm run db:mig
 
 ## Configuration
 
-Set these in `frontend/.env.local` for development (see `frontend/.env.example`) and in the Vercel project for production. Never commit real values; `.gitignore` excludes every `.env*` file except `.env.example`.
+Set these in `.env.local` for development (see `.env.example`) and in the Vercel project for production. Never commit real values; `.gitignore` excludes every `.env*` file except `.env.example`.
 
 | Variable | Required | Description |
 |---|---|---|
@@ -182,10 +191,10 @@ Prerequisite: Node 20+.
 
 ```bash
 # 1. PostgreSQL (separate terminal; data in ./.devdb)
-cd dev && npm install && npm run db
+npm --prefix dev install
+npm run db
 
 # 2. Website and API
-cd frontend
 cp .env.example .env.local   # DATABASE_URL=postgres://islamstay:islamstay@127.0.0.1:54329/islamstay_app
 npm install
 npm run db:migrate
@@ -197,8 +206,7 @@ npm run dev                  # http://localhost:3000 ; admin at /admin
 Tests (the dev Postgres must be running; they use a throwaway `lakeview_test` database that is recreated each run):
 
 ```bash
-cd frontend
-npm test                     # 56 tests: booking concurrency, iCal, guest accounts, approval and payment, every admin route, roles, notifications, calendar sync
+npm test                     # 57 tests: booking concurrency, iCal, guest accounts, approval and payment, every admin route, roles, notifications, calendar sync
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -210,7 +218,6 @@ npm run typecheck && npm run lint && npm run build
 2. Copy the **pooled** connection string (the `-pooler` host): serverless functions open many short connections.
 3. Apply migrations and create the admin from your computer, against Neon:
    ```bash
-   cd frontend
    DATABASE_URL='postgres://…-pooler…neon.tech/…?sslmode=require' npm run db:migrate
    DATABASE_URL='…' npm run db:seed          # only for a new, empty database
    DATABASE_URL='…' ADMIN_EMAIL=you@… ADMIN_PASSWORD='…' npm run create-admin
@@ -218,10 +225,10 @@ npm run typecheck && npm run lint && npm run build
 
 ### 2. Vercel
 
-1. Import the repository and set the **Root Directory** to `frontend`.
+1. Import the repository. Vercel detects Next.js; keep the default settings (Root Directory is the repository root).
 2. Add the environment variables from [Configuration](#configuration) (Production, and Preview if you use it).
 3. Deploy, then add your domain and make sure `SITE_URL` and `NEXT_PUBLIC_SITE_URL` match it exactly.
-4. The daily cron in `frontend/vercel.json` runs at 20:30 UTC (02:30 in Dhaka). On the Hobby plan Vercel runs it once a day, at some point within that hour.
+4. The daily cron in `vercel.json` runs at 20:30 UTC (02:30 in Dhaka). On the Hobby plan Vercel runs it once a day, at some point within that hour.
 5. In Admin → Properties → *Calendar sync*:
    - Copy the export link into Airbnb → *Import calendar*.
    - Paste Airbnb's export link into *Import from Airbnb*.

@@ -1,13 +1,14 @@
 {
-  "name": "lakeviewstay-frontend",
+  "name": "lakeviewstay",
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db": "npm --prefix dev run db",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "gen:api": "openapi-typescript openapi.json -o src/lib/api-types.ts",
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",

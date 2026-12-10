@@ -7,5 +7,5 @@
 !**/.env.example
 dev
 **/node_modules
-frontend/.next
+.next
 docs/screenshots
