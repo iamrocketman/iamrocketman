@@ -22,20 +22,20 @@ function captureFails(c: Captured) {
 }
 
 // Each kind of email goes out from its own address on the EMAIL_FROM domain, under the EMAIL_FROM name,
-// e.g. "Lakeview Stay <pay@lakeviewstay.space>". Kinds not listed use the EMAIL_FROM address itself.
+// e.g. "Lakeview Stay <booking@lakeviewstay.space>". Kinds not listed (account emails) use the EMAIL_FROM address itself.
+//   booking@  everything a guest gets about a booking: requests, confirmations, payments, review requests
+//   admin@    everything the hosts get: new requests, payments to verify, new reviews, alerts
 const SENDERS: Record<string, string> = {
   booking_requested: "booking", booking_rejected: "booking", booking_withdrawn: "booking", booking_cancelled: "booking",
-  booking_released: "booking", request_expired: "booking",
-  booking_confirmed: "confirmation",
-  payment_requested: "pay", payment_reminder: "pay", payment_rejected: "pay",
+  booking_released: "booking", request_expired: "booking", booking_confirmed: "booking",
+  payment_requested: "booking", payment_reminder: "booking", payment_rejected: "booking", review_request: "booking",
   booking_requested_host: "admin", booking_withdrawn_host: "admin", new_request: "admin", request_reminder: "admin",
   payment_submitted: "admin", alert: "admin", review_submitted: "admin",
-  review_request: "review",
 };
 
 /**
  * The From header for one kind of email: EMAIL_FROM with the part before the @ swapped.
- * An address set in EMAIL_FROM_BOOKING, _CONFIRMATION, _PAY, _REVIEW or _ADMIN wins for that group.
+ * An address set in EMAIL_FROM_BOOKING or EMAIL_FROM_ADMIN wins for that group.
  */
 export function senderFor(from: string, kind: string | null, overrides: Record<string, string | undefined> = config.emailSenders): string {
   const local = kind ? SENDERS[kind] : undefined;

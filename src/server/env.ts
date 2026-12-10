@@ -37,9 +37,6 @@ export const config = {
   /** Optional per-group senders; unset ones use EMAIL_FROM's name and domain (see senderFor). */
   emailSenders: {
     booking: env("EMAIL_FROM_BOOKING"),
-    confirmation: env("EMAIL_FROM_CONFIRMATION"),
-    pay: env("EMAIL_FROM_PAY"),
-    review: env("EMAIL_FROM_REVIEW"),
     admin: env("EMAIL_FROM_ADMIN"),
   } as Record<string, string | undefined>,
   cronSecret: env("CRON_SECRET"),
