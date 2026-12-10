@@ -181,7 +181,7 @@ export default async function HomePage() {
                 Rooms you&apos;ll <span className="accent font-normal text-brand">want to stay in</span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is our own. Hover to pause, tap one to see that apartment.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is our own. Tap one to see that apartment.</p>
           </div>
           <div className="mt-10">
             <PhotoMarquee top={insideTop} bottom={insideBottom} />

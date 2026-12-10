@@ -60,7 +60,6 @@
 @keyframes marquee-right { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 .marquee { animation: marquee-left 70s linear infinite; will-change: transform; }
 .marquee-right { animation-name: marquee-right; }
-.marquee-row:hover .marquee { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   .marquee { animation: none !important; }
