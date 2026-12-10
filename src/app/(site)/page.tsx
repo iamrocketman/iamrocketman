@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
-import { RoomCarousel, type CarouselApartment } from "@/components/site/RoomCarousel";
+import { PhotoMarquee, type MarqueePhoto } from "@/components/site/PhotoMarquee";
 import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
@@ -49,18 +49,15 @@ export default async function HomePage() {
     .filter((i) => i.url !== heroUrl)
     .slice(0, 3);
 
-  // Inside the apartments: each apartment's room photos, shown apartment by apartment.
-  const roomGroups: CarouselApartment[] = featured.map((p) => ({
-    slug: p.slug,
-    name: p.name,
-    location: shortLocation(p),
-    price: formatBDT(Number(p.nightlyPrice)),
-    facts: [`${p.bedrooms} bedrooms`, `${p.maxGuests} guests`, p.sizeSqft ? `${p.sizeSqft.toLocaleString("en-IN")} sq ft` : ""].filter(Boolean).join(" · "),
-    photos: p.images
-      .filter((i) => /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom/i.test(i.alt))
-      .slice(0, 12)
-      .map((i) => ({ url: i.url, alt: i.alt })),
-  }));
+  // Inside the apartments: room photos from every apartment, mixed together.
+  // The 3 best go in the big top row (drifting left), the next 10 in the strip below (drifting right).
+  const roomOnly = uniq(photos.filter((i) => /living|lounge|sitting|dining|bedroom|kitchen|balcony|bathroom/i.test(i.alt)));
+  const bySlug = properties.map((p) => roomOnly.filter((i) => i.slug === p.slug));
+  const roomPhotos = Array.from({ length: Math.max(0, ...bySlug.map((g) => g.length)) }, (_, n) => bySlug.map((g) => g[n])).flat().filter((x): x is Photo => !!x);
+  const best = uniq([pick(/^living room/i), pick(/^master bedroom/i), pick(/balcony with green/i) ?? pick(/balcony/i), ...roomPhotos]).slice(0, 3);
+  const toMarquee = (p: Photo): MarqueePhoto => ({ url: p.url, alt: p.alt, slug: p.slug });
+  const insideTop = best.map(toMarquee);
+  const insideBottom = roomPhotos.filter((p) => !best.includes(p)).slice(0, 10).map(toMarquee);
 
   // Walking-distance cards ("La Mirchi cafe, 30 seconds' walk").
   const nearby = photos
@@ -174,8 +171,8 @@ export default async function HomePage() {
         </dl>
       </section>
 
-      {/* INSIDE: auto-rotating carousel of real room photos */}
-      {roomGroups.some((g) => g.photos.length >= 3) && (
+      {/* INSIDE: two endless rows of real room photos */}
+      {insideTop.length === 3 && insideBottom.length >= 4 && (
         <section className="overflow-hidden py-16 md:py-24" aria-labelledby="inside-h">
           <div className="container-page reveal flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -184,10 +181,10 @@ export default async function HomePage() {
                 Rooms you&apos;ll <span className="accent font-normal text-brand">want to stay in</span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Two apartments, every photo our own. Pick one, or let the tour play through both.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-charcoal/60">Every photo is our own. Hover to pause, tap one to see that apartment.</p>
           </div>
           <div className="mt-10">
-            <RoomCarousel apartments={roomGroups} />
+            <PhotoMarquee top={insideTop} bottom={insideBottom} />
           </div>
         </section>
       )}
