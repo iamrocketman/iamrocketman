@@ -14,8 +14,9 @@ const NAV = [
 
 export function Header({ phone, signedIn = false }: { phone?: string; signedIn?: boolean }) {
   const account = signedIn ? { href: "/account", label: "My account" } : { href: "/account/login", label: "Sign in" };
+  // Solid background, no backdrop-blur: a blurred sticky bar is repainted on every scroll frame and stutters on phones.
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory">
       <div className="container-page flex h-[72px] items-center justify-between gap-6">
         <Link href="/" className="flex shrink-0 items-center" aria-label="Lakeview Stay home">
           <Image src="/brand/logo.svg" alt="Lakeview Stay" width={1276} height={334} priority className="h-11 w-auto" />
