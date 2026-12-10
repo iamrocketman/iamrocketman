@@ -12,6 +12,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
   const [current, setCurrent] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const n = images.length;
 
   /** Scroll the carousel to a photo (wraps around). */
@@ -47,7 +48,36 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
     const el = strip?.children[current] as HTMLElement | undefined;
     if (strip && el) strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
   }, [current]);
-  const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n)), [n]);
+  /** Full-screen view: scroll its swipeable track to a photo (wraps around). */
+  const go = useCallback(
+    (d: number) => {
+      const b = box.current;
+      if (!b || !n) return;
+      const idx = (Math.round(b.scrollLeft / Math.max(b.clientWidth, 1)) + d + n) % n;
+      b.scrollTo({ left: idx * b.clientWidth, behavior: "smooth" });
+    },
+    [n],
+  );
+  const isOpen = open !== null;
+
+  // Full screen opens on the tapped photo; after that, swipes and arrows set the counter.
+  useEffect(() => {
+    const b = box.current;
+    if (!isOpen || !b) return;
+    b.scrollTo({ left: (open ?? 0) * b.clientWidth, behavior: "auto" });
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setOpen(Math.round(b.scrollLeft / Math.max(b.clientWidth, 1))));
+    };
+    b.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      b.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+    // only when the view opens; `open` then follows the scroll position
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   const close = useCallback(() => {
     setOpen((i) => {
@@ -57,7 +87,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
   }, [show]);
 
   useEffect(() => {
-    if (open === null) return;
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key === "ArrowRight") go(1);
@@ -69,7 +99,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open, go, close]);
+  }, [isOpen, go, close]);
 
   if (!n) {
     return (
@@ -122,6 +152,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
           )}
           <span className="pointer-events-none absolute bottom-4 left-4 rounded-full bg-charcoal/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur" aria-live="polite">
             {current + 1} / {n}
+            {n > 1 && <span className="sm:hidden"> · Swipe for more</span>}
           </span>
           <button type="button" onClick={() => setOpen(current)} className="btn btn-ghost btn-sm absolute bottom-4 right-4 shadow">
             <Expand className="size-4" aria-hidden /> Full screen
@@ -150,23 +181,33 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
         <div role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-50 flex flex-col bg-charcoal/95 text-white">
           <div className="flex items-center justify-between p-4">
             <p className="text-sm">{open + 1} / {n}</p>
-            <button type="button" onClick={close} className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label="Close">
-              <X className="size-5" />
+            <button type="button" onClick={close} className="grid size-12 place-items-center rounded-full bg-white/90 text-charcoal hover:bg-white" aria-label="Close">
+              <X className="size-6" />
             </button>
           </div>
-          <div className="relative flex-1">
-            <Image src={images[open].url} alt={images[open].alt || `${name} photo ${open + 1}`} fill sizes="100vw" className="object-contain" />
+          <div className="relative min-h-0 flex-1">
+            <div
+              ref={box}
+              className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {images.map((img, i) => (
+                <div key={img.id} className="relative h-full w-full shrink-0 snap-center">
+                  <Image src={img.url} alt={img.alt || `${name} photo ${i + 1}`} fill sizes="100vw" className="object-contain" loading={Math.abs(i - open) <= 1 ? "eager" : "lazy"} />
+                </div>
+              ))}
+            </div>
             {n > 1 && (
               <>
-                <button type="button" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Previous photo">
-                  <ChevronLeft className="size-6" />
+                <button type="button" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-charcoal shadow-float transition hover:bg-white" aria-label="Previous photo">
+                  <ChevronLeft className="size-7" />
                 </button>
-                <button type="button" onClick={() => go(1)} className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Next photo">
-                  <ChevronRight className="size-6" />
+                <button type="button" onClick={() => go(1)} className="absolute right-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-charcoal shadow-float transition hover:bg-white" aria-label="Next photo">
+                  <ChevronRight className="size-7" />
                 </button>
               </>
             )}
           </div>
+          {n > 1 && <p className="px-4 pt-3 text-center text-sm font-semibold text-white/80 sm:hidden">Swipe left or right to see more photos</p>}
           {images[open].alt && <p className="p-4 text-center text-sm text-white/70">{images[open].alt}</p>}
         </div>
       )}
