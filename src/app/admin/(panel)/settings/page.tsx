@@ -20,8 +20,9 @@ const FIELDS: { k: Exclude<keyof S, "bkashQr">; label: string; hint?: string; ty
   { k: "address", label: "Public address / area" },
   { k: "facebookUrl", label: "Facebook page URL", type: "url" },
   { k: "instagramUrl", label: "Instagram URL", type: "url" },
-  { k: "bkashNumber", label: "bKash number guests pay to", hint: "Shown on the payment page after you approve a request. At least one of bKash or Nagad is needed to approve." },
+  { k: "bkashNumber", label: "bKash number guests pay to", hint: "Shown on the payment page after you approve a request. At least one of bKash, Nagad or Upay is needed to approve." },
   { k: "nagadNumber", label: "Nagad number guests pay to" },
+  { k: "upayNumber", label: "Upay number guests pay to" },
   { k: "paymentInstructions", label: "Payment note for guests (optional)", hint: "e.g. Use Send Money and write your booking reference as the reference." },
 ];
 

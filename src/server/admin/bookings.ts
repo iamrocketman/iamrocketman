@@ -3,7 +3,7 @@ import { queryOne } from "../db";
 import { ApiError } from "../errors";
 import { BOOKING_COLS, type BookingRow } from "../booking/model";
 
-export const PAY_METHODS = ["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "CARD", "OTHER"];
+export const PAY_METHODS = ["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "UPAY", "CARD", "OTHER"];
 
 export const PAYMENT_COLS = `id, amount, currency, method, status, provider, provider_ref AS "providerRef", paid_at AS "paidAt", notes,
   created_at AS "createdAt", kind, trx_id AS "trxId", sender_number AS "senderNumber", review, verified_at AS "verifiedAt"`;

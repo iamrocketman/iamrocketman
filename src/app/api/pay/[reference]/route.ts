@@ -17,7 +17,7 @@ export const GET = route<{ reference: string }>(async (req, { reference }) => {
   return payInfo(id);
 });
 
-/** Report a bKash/Nagad payment. The booking moves to PAYMENT_SUBMITTED for the host to verify. */
+/** Report a bKash/Nagad/Upay payment. The booking moves to PAYMENT_SUBMITTED for the host to verify. */
 export const POST = route<{ reference: string }>(async (req, { reference }) => {
   const b = await body(req);
   const t = optStr(b, "t");
@@ -30,7 +30,7 @@ export const POST = route<{ reference: string }>(async (req, { reference }) => {
   await enforce(`pay:submit:booking:${id}`, 6, 3600, "Too many attempts for this booking. Please contact us.");
   const e = new Errors();
   const method = rawMethod.trim().toUpperCase();
-  if (method !== "BKASH" && method !== "NAGAD") e.add("method", "Choose bKash or Nagad");
+  if (method !== "BKASH" && method !== "NAGAD" && method !== "UPAY") e.add("method", "Choose bKash, Nagad or Upay");
   const sender = phone(e, "senderNumber", rawSender);
   const trx = rawTrx.replace(/\s+/g, "").toUpperCase();
   if (trx.length < 6 || trx.length > 20 || !/^[A-Z0-9]+$/.test(trx)) e.add("trxId", "Enter the transaction ID from your confirmation SMS (letters and numbers)");

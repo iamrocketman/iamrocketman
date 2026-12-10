@@ -5,7 +5,7 @@ import * as flow from "@/server/booking/flow";
 import { bookingDto } from "@/server/booking/model";
 import { logAction } from "@/server/admin/queues";
 
-const METHODS = ["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "CARD", "OTHER"];
+const METHODS = ["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "UPAY", "CARD", "OTHER"];
 
 export const POST = route<{ id: string }>(async (req, p) => {
   const u = await requireAdmin(req);

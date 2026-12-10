@@ -2939,7 +2939,7 @@
         "tags": [
           "public"
         ],
-        "summary": "Report a bKash/Nagad payment. The booking moves to PAYMENT_SUBMITTED for the host to verify.",
+        "summary": "Report a bKash/Nagad/Upay payment. The booking moves to PAYMENT_SUBMITTED for the host to verify.",
         "operationId": "submit_pay",
         "parameters": [
           {
@@ -3383,7 +3383,7 @@
               "string",
               "null"
             ],
-            "description": "For \"balance received\": CASH | BKASH | NAGAD | BANK_TRANSFER | CARD | OTHER (default CASH)"
+            "description": "For \"balance received\": CASH | BKASH | NAGAD | UPAY | BANK_TRANSFER | CARD | OTHER (default CASH)"
           },
           "notify": {
             "type": [
@@ -5489,7 +5489,7 @@
         "properties": {
           "method": {
             "type": "string",
-            "description": "BKASH | NAGAD"
+            "description": "BKASH | NAGAD | UPAY"
           },
           "senderNumber": {
             "type": "string",
@@ -5504,7 +5504,7 @@
           },
           "trxId": {
             "type": "string",
-            "description": "Transaction ID from the bKash/Nagad confirmation SMS"
+            "description": "Transaction ID from the bKash/Nagad/Upay confirmation SMS"
           }
         }
       },
@@ -5526,6 +5526,7 @@
           "balanceAmount",
           "bkashNumber",
           "nagadNumber",
+          "upayNumber",
           "paymentInstructions"
         ],
         "properties": {
@@ -5576,6 +5577,9 @@
             "format": "int32"
           },
           "nagadNumber": {
+            "type": "string"
+          },
+          "upayNumber": {
             "type": "string"
           },
           "nights": {
@@ -5632,7 +5636,7 @@
           },
           "method": {
             "type": "string",
-            "description": "CASH | BANK_TRANSFER | BKASH | NAGAD | CARD | OTHER"
+            "description": "CASH | BANK_TRANSFER | BKASH | NAGAD | UPAY | CARD | OTHER"
           },
           "notes": {
             "type": [
@@ -5727,7 +5731,7 @@
               "string",
               "null"
             ],
-            "description": "bKash/Nagad transaction id given by the guest"
+            "description": "bKash/Nagad/Upay transaction id given by the guest"
           },
           "verifiedAt": {
             "type": [
@@ -6698,6 +6702,9 @@
             "type": "string"
           },
           "nagadNumber": {
+            "type": "string"
+          },
+          "upayNumber": {
             "type": "string"
           },
           "notificationEmail": {

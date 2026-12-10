@@ -105,6 +105,7 @@ export function PayForm({ info: initial, token }: { info: PayInfo; token: string
   const wallets = [
     { id: "BKASH", name: "bKash", number: info.bkashNumber },
     { id: "NAGAD", name: "Nagad", number: info.nagadNumber },
+    { id: "UPAY", name: "Upay", number: info.upayNumber },
   ].filter((w) => w.number);
   const [method, setMethod] = useState(wallets[0]?.id ?? "BKASH");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -154,7 +155,7 @@ export function PayForm({ info: initial, token }: { info: PayInfo; token: string
 
       <div>
         <p className="label">1. Choose how you pay</p>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Payment method">
+        <div className={`grid gap-2 ${wallets.length > 2 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="Payment method">
           {wallets.map((w) => (
             <button
               key={w.id}

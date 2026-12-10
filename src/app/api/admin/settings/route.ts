@@ -24,7 +24,7 @@ function httpsOrEmpty(e: Errors, field: string, raw: string): string {
 }
 
 const REQUIRED = ["businessName", "phone", "whatsapp", "email", "address", "facebookUrl", "instagramUrl", "notificationEmail"];
-const OPTIONAL = ["bkashNumber", "nagadNumber", "paymentInstructions"];
+const OPTIONAL = ["bkashNumber", "nagadNumber", "upayNumber", "paymentInstructions"];
 
 export const PUT = route(async (req) => {
   const u = await requireAdmin(req);
@@ -51,12 +51,13 @@ export const PUT = route(async (req) => {
   const instagramUrl = httpsOrEmpty(e, "instagramUrl", f.instagramUrl);
   const bkash = f.bkashNumber.trim() ? v.phone(e, "bkashNumber", f.bkashNumber) : "";
   const nagad = f.nagadNumber.trim() ? v.phone(e, "nagadNumber", f.nagadNumber) : "";
+  const upay = f.upayNumber.trim() ? v.phone(e, "upayNumber", f.upayNumber) : "";
   const instructions = v.text(e, "paymentInstructions", f.paymentInstructions, 0, 500);
   e.finish();
   const r = await queryOne(
     `UPDATE site_settings SET business_name=$1, phone=$2, whatsapp=$3, email=$4, address=$5, facebook_url=$6, instagram_url=$7, notification_email=$8,
-            bkash_number=$9, nagad_number=$10, payment_instructions=$11 WHERE id = 1 RETURNING ${SETTINGS_RETURNING}`,
-    [businessName, phone, whatsapp, email, address, facebookUrl, instagramUrl, notificationEmail, bkash, nagad, instructions]);
+            bkash_number=$9, nagad_number=$10, upay_number=$12, payment_instructions=$11 WHERE id = 1 RETURNING ${SETTINGS_RETURNING}`,
+    [businessName, phone, whatsapp, email, address, facebookUrl, instagramUrl, notificationEmail, bkash, nagad, instructions, upay]);
   await audit(u.id, "settings.updated", "SiteSettings", "1", null, null);
   return r;
 });

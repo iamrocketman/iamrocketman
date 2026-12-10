@@ -78,8 +78,9 @@ describe("approval and payment", () => {
     expect(token2).not.toBe(token);
     expect((await viewPay(ref, token)).status).toBe(404);
     expect((await pay(ref, { t: token2, method: "BKASH", senderNumber: "01811222333", trxId: "9AB3CD45EF" })).json().code).toBe("DUPLICATE_TRX_ID");
-    r = await pay(ref, { t: token2, method: "NAGAD", senderNumber: "01811222333", trxId: "NEWTRX7788" });
+    r = await pay(ref, { t: token2, method: "upay", senderNumber: "01811222333", trxId: "NEWTRX7788" });
     expect(r.status, r.text).toBe(200);
+    expect((await queryOne<{ method: string }>("SELECT method FROM payments WHERE trx_id = $1", ["NEWTRX7788"]))!.method).toBe("UPAY");
     r = await post(host, id, "verify-payment");
     expect(r.json().status, r.text).toBe("CONFIRMED");
     expect((await post(host, id, "verify-payment")).json().code).toBe("ALREADY_HANDLED");
@@ -190,6 +191,11 @@ describe("approval and payment", () => {
     const r = await call("PUT", "/api/admin/settings", settings, host);
     expect(r.status, r.text).toBe(200);
     expect(r.json().bkashNumber).toBe("01999999999");
+    settings.upayNumber = "01888888888";
+    expect((await call("PUT", "/api/admin/settings", settings, host)).json().upayNumber).toBe("01888888888");
+    settings.upayNumber = "not a number";
+    expect((await call("PUT", "/api/admin/settings", settings, host)).status).toBe(422);
+    settings.upayNumber = "";
     settings.nagadNumber = "not a number";
     expect((await call("PUT", "/api/admin/settings", settings, host)).status).toBe(422);
   });

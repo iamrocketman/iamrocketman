@@ -62,11 +62,11 @@ export async function adminRecipients(): Promise<string[]> {
   return out;
 }
 
-type PayTo = { bkash_number: string; nagad_number: string; payment_instructions: string };
+type PayTo = { bkash_number: string; nagad_number: string; upay_number: string; payment_instructions: string };
 async function payTo(): Promise<PayTo> {
   return (
-    (await queryOne<PayTo>("SELECT bkash_number, nagad_number, payment_instructions FROM site_settings WHERE id = 1").catch(() => null)) ?? {
-      bkash_number: "", nagad_number: "", payment_instructions: "",
+    (await queryOne<PayTo>("SELECT bkash_number, nagad_number, upay_number, payment_instructions FROM site_settings WHERE id = 1").catch(() => null)) ?? {
+      bkash_number: "", nagad_number: "", upay_number: "", payment_instructions: "",
     }
   );
 }
@@ -137,6 +137,15 @@ export async function bookingRequested(b: BookingRow) {
   }
 }
 
+const walletName = (method: string) => (method === "NAGAD" ? "Nagad" : method === "UPAY" ? "Upay" : "bKash");
+
+/** "bKash, Nagad or Upay": the wallets the host has set a number for (all three when none is set). */
+function wallets(to: PayTo): string {
+  const set = [to.bkash_number && "bKash", to.nagad_number && "Nagad", to.upay_number && "Upay"].filter(Boolean) as string[];
+  const names = set.length ? set : ["bKash", "Nagad", "Upay"];
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0];
+}
+
 /** Approved: ask the guest to pay the deposit (or the full amount for short stays). */
 export async function paymentRequested(b: BookingRow, token: string) {
   const p = await propInfo(b);
@@ -149,11 +158,12 @@ export async function paymentRequested(b: BookingRow, token: string) {
   if (b.payment_expires_at) r.push(["Pay before", dhakaTime(b.payment_expires_at)]);
   if (to.bkash_number) r.push(["bKash (Send Money)", to.bkash_number]);
   if (to.nagad_number) r.push(["Nagad (Send Money)", to.nagad_number]);
+  if (to.upay_number) r.push(["Upay (Send Money)", to.upay_number]);
   await queue(
     `pay_requested:${b.id}:${shortHash(token)}`, "payment_requested", b.guest_email, `Payment needed to confirm ${b.reference}`,
     layoutRowsButton(
       "Your dates are available. Please pay to confirm.",
-      `Hello ${b.guest_name}, we have approved your request for ${p.name}. We are holding the dates for you. Open the link below to pay ${bdt(b.deposit_amount)} by bKash or Nagad (you can apply a coupon code there first), then enter your transaction ID (TrxID) on the same page. ${to.payment_instructions}`,
+      `Hello ${b.guest_name}, we have approved your request for ${p.name}. We are holding the dates for you. Open the link below to pay ${bdt(b.deposit_amount)} by ${wallets(to)} (you can apply a coupon code there first), then enter your transaction ID (TrxID) on the same page. ${to.payment_instructions}`,
       r, "Pay now", payLink(b, token),
       `If we don't receive payment in time, the dates are released.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
     ),
@@ -184,7 +194,7 @@ export async function paymentSubmitted(b: BookingRow, method: string, sender: st
   if (!p) return;
   await pushHosts(
     `push_pay_submitted:${b.id}:${trxId}`, "payment_submitted", "Payment to verify",
-    `${b.reference}: ${firstName(b.guest_name)} sent ${bdt(b.deposit_amount)} by ${method === "NAGAD" ? "Nagad" : "bKash"}. Check it arrived.`,
+    `${b.reference}: ${firstName(b.guest_name)} sent ${bdt(b.deposit_amount)} by ${walletName(method)}. Check it arrived.`,
     "/admin/payments", b.id,
   );
   const r = rows(b, p);

@@ -53,7 +53,7 @@ export function QueueCard({ it, onChanged }: { it: Item; onChanged: () => void }
 
       {it.payment && (
         <div className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
-          <p className="font-semibold">{it.payment.method === "NAGAD" ? "Nagad" : "bKash"} · {formatBDT(it.payment.amount)}</p>
+          <p className="font-semibold">{it.payment.method === "NAGAD" ? "Nagad" : it.payment.method === "UPAY" ? "Upay" : "bKash"} · {formatBDT(it.payment.amount)}</p>
           <p>TrxID <span className="select-all font-mono font-bold">{it.payment.trxId}</span></p>
           <p>From {it.payment.senderNumber} · {ago(it.payment.createdAt)}</p>
         </div>

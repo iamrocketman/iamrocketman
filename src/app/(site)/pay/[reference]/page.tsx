@@ -84,7 +84,7 @@ export default async function PayPage({ params, searchParams }: PageProps<"/pay/
 
       <p className="mt-8 flex items-start gap-2 text-xs text-slate">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-        We never ask for your bKash or Nagad PIN. Only send money to the numbers shown on this page.
+        We never ask for your bKash, Nagad or Upay PIN. Only send money to the numbers shown on this page.
       </p>
     </div>
   );

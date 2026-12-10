@@ -13,9 +13,9 @@ export const POST = route<{ id: string }>(async (req, p) => {
   const u = await requireAdmin(req);
   const id = uuid(p.id);
   const b = (await body(req)) as { notify?: boolean };
-  const s = (await queryOne<{ bkash_number: string; nagad_number: string }>("SELECT bkash_number, nagad_number FROM site_settings WHERE id = 1"))!;
-  if (!s.bkash_number.trim() && !s.nagad_number.trim())
-    throw new ApiError(422, "PAYMENT_NUMBERS_MISSING", "Add your bKash or Nagad number in Settings first, so the guest knows where to pay.");
+  const s = (await queryOne<{ bkash_number: string; nagad_number: string; upay_number: string }>("SELECT bkash_number, nagad_number, upay_number FROM site_settings WHERE id = 1"))!;
+  if (!s.bkash_number.trim() && !s.nagad_number.trim() && !s.upay_number.trim())
+    throw new ApiError(422, "PAYMENT_NUMBERS_MISSING", "Add your bKash, Nagad or Upay number in Settings first, so the guest knows where to pay.");
   // Fresh Airbnb availability check, outside the lock (network call).
   const pid = await queryOne<{ property_id: string }>("SELECT property_id FROM bookings WHERE id = $1", [id]);
   if (pid) await refreshStale(pid.property_id, 60, 8000);

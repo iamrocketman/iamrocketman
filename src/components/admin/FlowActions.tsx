@@ -126,7 +126,7 @@ export function FlowActions({ b, onChanged, full = false }: { b: FlowBooking; on
           {s === "CONFIRMED" && due > 0 && (
             <div className="col-span-2 flex gap-2">
               <select aria-label="Paid by" value={method} onChange={(e) => setMethod(e.target.value)} className="h-9 rounded-md border bg-card px-2 text-sm">
-                {["CASH", "BKASH", "NAGAD", "BANK_TRANSFER", "CARD"].map((m) => <option key={m} value={m}>{m.replace("_", " ").toLowerCase()}</option>)}
+                {["CASH", "BKASH", "NAGAD", "UPAY", "BANK_TRANSFER", "CARD"].map((m) => <option key={m} value={m}>{m.replace("_", " ").toLowerCase()}</option>)}
               </select>
               <Button className="flex-1" disabled={!!busy} onClick={() => run("balance-received", { method })}>
                 {spin("balance-received") ?? <Banknote />} {formatBDT(due)} received

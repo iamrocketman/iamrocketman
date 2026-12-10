@@ -144,7 +144,7 @@ export function BookingDetailView({ id }: { id: string }) {
           <Card>
             <CardHeader><CardTitle>Payments</CardTitle></CardHeader>
             <CardContent>
-              {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payments yet. Guest bKash/Nagad payments appear here after they submit them; record anything else below.</p> : (
+              {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payments yet. Guest bKash/Nagad/Upay payments appear here after they submit them; record anything else below.</p> : (
                 <ul className="divide-y text-sm">
                   {data.payments.map((p) => (
                     <li key={p.id} className="flex justify-between py-2">
@@ -164,7 +164,7 @@ export function BookingDetailView({ id }: { id: string }) {
                 <div className="space-y-1.5">
                   <Label htmlFor="pm">Method</Label>
                   <select id="pm" name="method" className="h-9 rounded-md border bg-card px-3 text-sm">
-                    {["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "CARD", "OTHER"].map((m) => <option key={m} value={m}>{m.replace("_", " ").toLowerCase()}</option>)}
+                    {["CASH", "BANK_TRANSFER", "BKASH", "NAGAD", "UPAY", "CARD", "OTHER"].map((m) => <option key={m} value={m}>{m.replace("_", " ").toLowerCase()}</option>)}
                   </select>
                 </div>
                 <div className="min-w-40 flex-1 space-y-1.5"><Label htmlFor="pn">Note</Label><Input id="pn" name="notes" /></div>

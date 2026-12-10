@@ -1191,7 +1191,7 @@ export interface paths {
          */
         get: operations["get_pay"];
         put?: never;
-        /** Report a bKash/Nagad payment. The booking moves to PAYMENT_SUBMITTED for the host to verify. */
+        /** Report a bKash/Nagad/Upay payment. The booking moves to PAYMENT_SUBMITTED for the host to verify. */
         post: operations["submit_pay"];
         delete?: never;
         options?: never;
@@ -1337,7 +1337,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ActionBody: {
-            /** @description For "balance received": CASH | BKASH | NAGAD | BANK_TRANSFER | CARD | OTHER (default CASH) */
+            /** @description For "balance received": CASH | BKASH | NAGAD | UPAY | BANK_TRANSFER | CARD | OTHER (default CASH) */
             method?: string | null;
             /** @description Email the guest (default true) */
             notify?: boolean | null;
@@ -2038,13 +2038,13 @@ export interface components {
             total: number;
         };
         PayBody: {
-            /** @description BKASH | NAGAD */
+            /** @description BKASH | NAGAD | UPAY */
             method: string;
             /** @description The number the money was sent from */
             senderNumber: string;
             /** @description Secret from the payment link (not needed when signed in as the booking's guest) */
             t?: string | null;
-            /** @description Transaction ID from the bKash/Nagad confirmation SMS */
+            /** @description Transaction ID from the bKash/Nagad/Upay confirmation SMS */
             trxId: string;
         };
         PayInfo: {
@@ -2075,6 +2075,7 @@ export interface components {
             /** Format: int32 */
             guests: number;
             nagadNumber: string;
+            upayNumber: string;
             /** Format: int32 */
             nights: number;
             /**
@@ -2096,7 +2097,7 @@ export interface components {
         PaymentBody: {
             /** Format: int64 */
             amount: number;
-            /** @description CASH | BANK_TRANSFER | BKASH | NAGAD | CARD | OTHER */
+            /** @description CASH | BANK_TRANSFER | BKASH | NAGAD | UPAY | CARD | OTHER */
             method: string;
             notes?: string | null;
             /** Format: date-time */
@@ -2122,7 +2123,7 @@ export interface components {
             review: string;
             senderNumber?: string | null;
             status: string;
-            /** @description bKash/Nagad transaction id given by the guest */
+            /** @description bKash/Nagad/Upay transaction id given by the guest */
             trxId?: string | null;
             /** Format: date-time */
             verifiedAt?: string | null;
@@ -2436,6 +2437,7 @@ export interface components {
             facebookUrl: string;
             instagramUrl: string;
             nagadNumber?: string;
+            upayNumber?: string;
             notificationEmail: string;
             /** @description Extra payment note for guests, e.g. "Use Send Money and put your reference as the note" */
             paymentInstructions?: string;

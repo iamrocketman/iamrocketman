@@ -124,7 +124,7 @@ export async function cancel(id: string, reason: string | null): Promise<Booking
 
 export type PaymentSubmission = { method: string; senderNumber: string; trxId: string };
 
-/** The guest reports a bKash/Nagad payment. The amount is the booking's deposit, never a client number. */
+/** The guest reports a bKash/Nagad/Upay payment. The amount is the booking's deposit, never a client number. */
 export async function submitPayment(id: string, p: PaymentSubmission): Promise<BookingRow> {
   return tx(async (c) => {
     const b = await queryOne<BookingRow>(

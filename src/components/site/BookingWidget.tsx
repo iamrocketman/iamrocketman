@@ -166,7 +166,7 @@ export function BookingWidget({
         </dl>
         <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
           <strong>Next step:</strong> we check your request. If the dates are free, we email{state.email ? ` ${state.email}` : " you"} a link to pay{" "}
-          {state.balance > 0 ? `the ${formatBDT(state.deposit)} deposit (the rest at check-in)` : formatBDT(state.deposit)} by bKash or Nagad. Your dates are reserved once you pay.
+          {state.balance > 0 ? `the ${formatBDT(state.deposit)} deposit (the rest at check-in)` : formatBDT(state.deposit)} by bKash, Nagad or Upay. Your dates are reserved once you pay.
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {account ? (
@@ -274,8 +274,8 @@ export function BookingWidget({
               {currentSplit && (
                 <p className="border-t border-line pt-2 text-xs text-charcoal/75">
                   {currentSplit.balance > 0
-                    ? `After we approve: ${formatBDT(currentSplit.deposit)} deposit by bKash or Nagad, ${formatBDT(currentSplit.balance)} at check-in.`
-                    : `After we approve, you pay ${formatBDT(currentSplit.deposit)} by bKash or Nagad to confirm.`}{" "}
+                    ? `After we approve: ${formatBDT(currentSplit.deposit)} deposit by bKash, Nagad or Upay, ${formatBDT(currentSplit.balance)} at check-in.`
+                    : `After we approve, you pay ${formatBDT(currentSplit.deposit)} by bKash, Nagad or Upay to confirm.`}{" "}
                   Nothing to pay now.
                 </p>
               )}

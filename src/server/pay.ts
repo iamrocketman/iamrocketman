@@ -29,7 +29,7 @@ export async function payInfo(id: string) {
             b.nights, b.guests, b.total_amount AS "totalAmount", b.total_amount + b.discount_amount AS "originalAmount",
             b.discount_amount AS "discountAmount", b.coupon_code AS "couponCode", b.deposit_amount AS "depositAmount",
             b.balance_amount AS "balanceAmount", b.payment_expires_at AS "paymentExpiresAt",
-            st.bkash_number AS "bkashNumber", st.nagad_number AS "nagadNumber", st.payment_instructions AS "paymentInstructions",
+            st.bkash_number AS "bkashNumber", st.nagad_number AS "nagadNumber", st.upay_number AS "upayNumber", st.payment_instructions AS "paymentInstructions",
             CASE WHEN st.bkash_qr IS NOT NULL THEN 'data:' || st.bkash_qr_type || ';base64,' || translate(encode(st.bkash_qr, 'base64'), E'\\n', '') END AS "bkashQr",
             (SELECT pm.trx_id FROM payments pm WHERE pm.booking_id = b.id AND pm.review = 'SUBMITTED' ORDER BY pm.created_at DESC LIMIT 1) AS "submittedTrxId"
        FROM bookings b JOIN properties p ON p.id = b.property_id CROSS JOIN site_settings st

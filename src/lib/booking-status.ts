@@ -1,7 +1,7 @@
 /** Guest-facing labels for booking and payment states (shared by status lookup and account pages). */
 export const BOOKING_STATUS: Record<string, { label: string; cls: string; text: string }> = {
   PENDING_APPROVAL: { label: "Waiting for approval", cls: "bg-amber-100 text-amber-900", text: "We have your request. If the dates are free, we will email you a link to pay and secure them. Your dates are not reserved yet." },
-  AWAITING_PAYMENT: { label: "Approved, payment needed", cls: "bg-amber-100 text-amber-900", text: "Your request is approved and the dates are held for you. Pay by bKash or Nagad using the link in your email before the deadline to confirm." },
+  AWAITING_PAYMENT: { label: "Approved, payment needed", cls: "bg-amber-100 text-amber-900", text: "Your request is approved and the dates are held for you. Pay by bKash, Nagad or Upay using the link in your email before the deadline to confirm." },
   PAYMENT_SUBMITTED: { label: "Payment being checked", cls: "bg-sky-100 text-sky-900", text: "Thank you. We are checking your payment and will email you as soon as your stay is confirmed." },
   CONFIRMED: { label: "Confirmed", cls: "bg-emerald-100 text-emerald-900", text: "Your stay is confirmed. We look forward to hosting you." },
   REJECTED: { label: "Not accepted", cls: "bg-brand-soft text-brand-dark", text: "We could not accept this request. Nothing was charged. You are welcome to request other dates." },
