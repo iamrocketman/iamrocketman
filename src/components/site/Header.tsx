@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
+import { HeaderShell } from "./HeaderShell";
 import { MobileNav } from "./MobileNav";
 
 // Kept short on purpose: phone, booking status and FAQ details also live in the footer.
@@ -13,9 +14,8 @@ const NAV = [
 
 export function Header({ phone, signedIn = false }: { phone?: string; signedIn?: boolean }) {
   const account = signedIn ? { href: "/account", label: "My account" } : { href: "/account/login", label: "Sign in" };
-  // Solid background, no backdrop-blur: a blurred sticky bar is repainted on every scroll frame and stutters on phones.
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-ivory">
+    <HeaderShell>
       <div className="container-page flex h-[72px] items-center justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="flex shrink-0 items-center" aria-label="Lakeview Stay home">
           <Image src="/brand/logo.svg" alt="Lakeview Stay" width={1276} height={334} priority className="h-10 w-auto" />
@@ -32,7 +32,7 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
             href={account.href}
             aria-label={account.label}
             title={account.label}
-            className="grid size-10 place-items-center rounded-full text-charcoal/70 transition-colors hover:bg-white hover:text-charcoal"
+            className="grid size-10 place-items-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 hover:text-charcoal"
           >
             <UserRound className="size-5" aria-hidden />
           </Link>
@@ -42,6 +42,6 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
         </div>
         <MobileNav items={[...NAV, { href: "/booking/status", label: "My booking" }, account]} phone={phone} />
       </div>
-    </header>
+    </HeaderShell>
   );
 }
