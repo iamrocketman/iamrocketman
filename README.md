@@ -179,7 +179,8 @@ Set these in `.env.local` for development (see `.env.example`) and in the Vercel
 | `ALLOWED_ORIGINS` | | Extra allowed origins, comma separated. Vercel deployment and preview URLs are allowed automatically |
 | `COOKIE_SECURE` | | Defaults from `SITE_URL` (https means Secure) |
 | `SESSION_TTL_HOURS` | | Admin session length, default 8 |
-| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com). Without them nothing is sent (in development the text is printed to the console). Each kind of email is sent from its own address on the `EMAIL_FROM` domain: booking@ (requests and updates), confirmation@ (confirmed), pay@ (payment emails), admin@ (host notices and alerts); account emails use the `EMAIL_FROM` address. Guest replies go to the public email in Settings |
+| `RESEND_API_KEY`, `EMAIL_FROM` | | Enables email through [Resend](https://resend.com). Without them nothing is sent (in development the text is printed to the console). Each kind of email is sent from its own address on the `EMAIL_FROM` domain: booking@ (requests and updates), confirmation@ (confirmed), pay@ (payment emails), review@ (review requests), admin@ (host notices and alerts); account emails use the `EMAIL_FROM` address. Guest replies go to the public email in Settings |
+| `EMAIL_FROM_BOOKING`, `EMAIL_FROM_CONFIRMATION`, `EMAIL_FROM_PAY`, `EMAIL_FROM_REVIEW`, `EMAIL_FROM_ADMIN` | | Optional: a different sender for that group, e.g. `pay@lakeviewstay.space` or `Lakeview Stay <pay@lakeviewstay.space>`. Unset ones follow `EMAIL_FROM` |
 | `ADMIN_NOTIFY_EMAILS` | | Comma-separated host addresses for new requests and payments to verify (added to the address in Admin → Settings). `ADMIN_NOTIFICATION_EMAIL` is the older single-address form |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | prod | Web Push keys for admin notifications. Create once with `npm run vapid-keys`. Changing the pair means every device has to turn notifications on again. Without them push is off and email still works |
 | `CRON_SECRET` | ✓ prod | Protects `/api/cron/daily`; Vercel Cron sends it automatically. Without it the cron route refuses to run |
@@ -261,6 +262,7 @@ Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
 ## Limitations and notes
 
 - **iCal is not real-time.** See above. Airbnb's own import refresh interval is outside our control.
+- **Reviews.** The day after checkout, confirmed guests get an email from review@ with a private link (`/review/{reference}?t=...`; a signed-in guest who owns the booking can open it too). Their review is saved hidden; the host publishes it in Admin -> Reviews, where reviews copied from Airbnb can also be added with their original date. Every published review is on `/reviews`, filterable by apartment.
 - **No payment gateway.** Guests pay by bKash/Nagad/Upay Send Money and report the TrxID; the host checks it by hand. The `payments` table has `provider` and `provider_ref` columns ready for a gateway such as SSLCommerz or the bKash API.
 - **Coming later:** two-factor sign-in and the HOST / CO_HOST role names.
 - **Email is optional** and needs a Resend account with a verified sending domain. Without it, nothing is sent and the server logs a warning. WhatsApp links use `wa.me`; there is no WhatsApp API integration.

@@ -7,6 +7,7 @@ const NAV = [
   { href: "/properties", label: "Apartments" },
   { href: "/#why", label: "Why Lakeview Stay" },
   { href: "/#location", label: "Location" },
+  { href: "/reviews", label: "Reviews" },
   { href: "/#faq", label: "FAQ" },
   { href: "/booking/status", label: "My booking" },
 ];

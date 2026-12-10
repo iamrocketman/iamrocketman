@@ -63,5 +63,5 @@ export async function activeProperty(slug: string, db: Db = pool()): Promise<Pro
 }
 
 export const REVIEW_SELECT = `SELECT r.id, r.guest_name AS "guestName", r.guest_origin AS "guestOrigin", r.rating, r.comment,
-  p.name AS "propertyName", r.created_at AS "createdAt"
+  p.name AS "propertyName", p.slug AS "propertySlug", r.source, r.created_at AS "createdAt"
   FROM reviews r LEFT JOIN properties p ON p.id = r.property_id`;

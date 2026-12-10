@@ -20,7 +20,7 @@ export default function ReviewsPage() {
     const f = new FormData(form);
     const ok = await act.run("add", () =>
       api("/api/admin/reviews", {
-        json: { propertyId: f.get("propertyId") || null, guestName: f.get("guestName"), guestOrigin: f.get("guestOrigin") || null, rating: Number(f.get("rating")), comment: f.get("comment"), isPublished: f.get("isPublished") === "on" },
+        json: { propertyId: f.get("propertyId") || null, guestName: f.get("guestName"), guestOrigin: f.get("guestOrigin") || null, rating: Number(f.get("rating")), comment: f.get("comment"), isPublished: f.get("isPublished") === "on", source: f.get("source"), reviewDate: f.get("reviewDate") || null },
       }),
     );
     if (ok) {
@@ -33,7 +33,7 @@ export default function ReviewsPage() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Reviews" description="Only add genuine reviews from real guests (with their permission). Only published reviews appear on the website." />
+      <PageHeader title="Reviews" description="Guests are emailed a review link the day after checkout; their reviews arrive hidden until you publish them. You can also add genuine reviews from Airbnb or from guests directly. Only published reviews appear on the website (all of them at /reviews)." />
       <ErrorNote>{error || act.error}</ErrorNote>
       <Card className="mb-6">
         <CardHeader><CardTitle>Add a review</CardTitle></CardHeader>
@@ -47,6 +47,10 @@ export default function ReviewsPage() {
             <div className="space-y-1.5"><Label htmlFor="rr">Rating</Label>
               <select id="rr" name="rating" defaultValue="5" className="h-9 w-full rounded-md border bg-card px-3 text-sm">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n > 1 ? "s" : ""}</option>)}</select>
             </div>
+            <div className="space-y-1.5"><Label htmlFor="rs">Where it came from</Label>
+              <select id="rs" name="source" defaultValue="AIRBNB" className="h-9 w-full rounded-md border bg-card px-3 text-sm"><option value="AIRBNB">Airbnb</option><option value="HOST">Told to us directly</option></select>
+            </div>
+            <div className="space-y-1.5"><Label htmlFor="rd">Date written (optional)</Label><Input id="rd" name="reviewDate" type="date" /><FieldError e={act.fieldErrors} name="reviewDate" /></div>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="rc">Review</Label><Textarea id="rc" name="comment" rows={3} required /><FieldError e={act.fieldErrors} name="comment" /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isPublished" defaultChecked className="size-4 accent-primary" /> Publish now</label>
             <div className="sm:text-right"><Button disabled={act.busy === "add"}>Add review</Button></div>
@@ -58,7 +62,11 @@ export default function ReviewsPage() {
           {data.map((r) => (
             <li key={r.id} className="rounded-xl border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm"><span className="font-semibold">{r.guestName}</span>{r.guestOrigin && ` · ${r.guestOrigin}`} · {r.propertyName ?? "General"} · {fmtDate(r.createdAt)}</p>
+                <p className="text-sm">
+                  <span className="font-semibold">{r.guestName}</span>{r.guestOrigin && ` · ${r.guestOrigin}`} · {r.propertyName ?? "General"} · {fmtDate(r.createdAt)}
+                  <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{r.source === "GUEST" ? `From guest${r.bookingReference ? ` · ${r.bookingReference}` : ""}` : r.source === "AIRBNB" ? "Airbnb" : "Added by you"}</span>
+                  {!r.isPublished && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Hidden</span>}
+                </p>
                 <span className="flex items-center gap-1">
                   <span className="flex text-primary" aria-label={`${r.rating} stars`}>{Array.from({ length: r.rating }, (_, i) => <Star key={i} className="size-3.5 fill-current" />)}</span>
                   <Button size="sm" variant={r.isPublished ? "outline" : "default"} onClick={() => toggle(r)}>{r.isPublished ? "Unpublish" : "Publish"}</Button>

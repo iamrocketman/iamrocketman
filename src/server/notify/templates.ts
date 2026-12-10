@@ -379,3 +379,37 @@ export async function guestAlreadyRegistered(to: string, name: string) {
     `Forgot your password? Reset it at ${site()}/account/forgot.`,
   ));
 }
+
+export const reviewLink = (b: BookingRow, token: string) => `${site()}/review/${b.reference}?t=${token}`;
+
+/** A day after checkout: ask the guest how the stay was. */
+export async function reviewRequested(b: BookingRow, token: string) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `review_request:${b.id}`, "review_request", b.guest_email, `How was your stay at ${p.name}?`,
+    layoutWithButton(
+      "How was your stay?",
+      `Hello ${firstName(b.guest_name)}, thank you for staying at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}). We would love to hear how it went. It takes a minute: choose a star rating and write a few words. With your permission we may show it on our website.`,
+      "Write a review", reviewLink(b, token),
+      `This link is just for your booking ${b.reference}.${phoneSuffix(c, (x) => ` Anything we should fix? Call or WhatsApp ${x}.`)}`,
+    ),
+    c.email, b.id,
+  );
+}
+
+/** A guest sent a review: tell the hosts it is waiting to be published. */
+export async function reviewSubmitted(bookingId: string, reference: string, propertyName: string, guestName: string, rating: number) {
+  const title = "New guest review";
+  const body = `${reference}: ${guestName} gave ${propertyName} ${rating} star${rating > 1 ? "s" : ""}. It stays hidden until you publish it in Reviews.`;
+  const link = `${site()}/admin/reviews`;
+  await notifyHosts(
+    { key: `review_submitted:${bookingId}`, kind: "review_submitted", title, body, url: "/admin/reviews", bookingId, isAlert: false },
+    {
+      subject: `New review from ${guestName} – ${propertyName}`,
+      html: `<p><b>${esc(title)}</b></p><p>${esc(body)}</p><p><a href="${esc(link)}">Open Reviews</a></p>`,
+      text: `${title}\n\n${body}\n\nOpen Reviews: ${link}`,
+    },
+  );
+}

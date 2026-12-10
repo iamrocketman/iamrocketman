@@ -13,6 +13,7 @@ import { notifyHosts, pruneOutbox, runDue } from "./notify/outbox";
 import * as notify from "./notify/templates";
 import { esc, dhakaDateTime, shortDate, longDate } from "./notify/format";
 import { looksLikeReservation, syncAll } from "./calendar/sync";
+import { claimReviewRequests } from "./reviews";
 
 // Time-based checks. Each notice has a dedupe key naming its event,
 // so running these again never repeats a message. On Vercel Hobby
@@ -99,7 +100,10 @@ async function run() {
     });
   }
 
-  // 6. Calendars that have not synced successfully for 3 hours (one alert per calendar per day).
+  // 6. Ask guests for a review the day after checkout (each booking once).
+  for (const { booking, token } of await claimReviewRequests()) await notify.reviewRequested(booking, token);
+
+  // 7. Calendars that have not synced successfully for 3 hours (one alert per calendar per day).
   const failing = await query<{ id: string; cal: string; prop: string; last_success_at: Date | null }>(
     `SELECT c.id, c.name AS cal, p.name AS prop, c.last_success_at FROM external_calendars c JOIN properties p ON p.id = c.property_id
       WHERE c.is_active AND p.status = 'ACTIVE' AND c.last_error IS NOT NULL

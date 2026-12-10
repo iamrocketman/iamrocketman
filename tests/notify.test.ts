@@ -195,6 +195,31 @@ describe("push and reminders", () => {
     expect(subjects[1].startsWith("Booking released")).toBe(true);
   });
 
+  it("guests are asked for a review once, the day after checkout, and their review waits for the host", async () => {
+    const host = await signIn("ADMIN", "host@example.com");
+    const b = await booking("2030-02-01", "2030-02-03");
+    await query("UPDATE bookings SET status = 'CONFIRMED', check_in = CURRENT_DATE - 4, check_out = CURRENT_DATE - 2 WHERE id = $1", [b.id]);
+    await tick();
+    await tick();
+    const mails = emailsTo("rahim@example.com").filter((m) => m.subject.startsWith("How was your stay"));
+    expect(mails.length).toBe(1);
+    const t = mails[0].text.slice(mails[0].text.indexOf("?t=") + 3).split(/\s/)[0];
+    const view = (token: string) => call("GET", `/api/review/${b.reference}`, undefined, null, null, { "x-review-token": token });
+    expect((await view("wrong")).status).toBe(404);
+    let r = await view(t);
+    expect([r.status, r.json().guestFirstName, r.json().submitted]).toEqual([200, "Rahim", false]);
+    r = await call("POST", `/api/review/${b.reference}`, { t, rating: 9, comment: "ok" });
+    expect(Object.keys(r.json().errors).sort()).toEqual(["comment", "rating"]);
+    r = await call("POST", `/api/review/${b.reference}`, { t, rating: 5, comment: "Lovely flat, very clean.", guestOrigin: "Dhaka" });
+    expect([r.status, r.json().submitted]).toEqual([200, true]);
+    expect((await call("POST", `/api/review/${b.reference}`, { t, rating: 4, comment: "Second try here" })).json().code).toBe("ALREADY_REVIEWED");
+    const list = (await call("GET", "/api/admin/reviews", undefined, host)).json();
+    expect([list[0].source, list[0].isPublished, list[0].bookingReference, list[0].guestName]).toEqual(["GUEST", false, b.reference, "Rahim"]);
+    expect((await call("GET", "/api/reviews?all=1", undefined, null, null)).json().length).toBe(0);
+    await tick();
+    expect(emailsTo("rahim@example.com").filter((m) => m.subject.startsWith("How was your stay")).length).toBe(1);
+  });
+
   it("an Airbnb reservation over a held booking raises one alert that can be resolved", async () => {
     const host = await signIn("ADMIN", "host@example.com");
     const b = await booking("2030-02-01", "2030-02-05");

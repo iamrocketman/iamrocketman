@@ -29,13 +29,20 @@ const SENDERS: Record<string, string> = {
   booking_confirmed: "confirmation",
   payment_requested: "pay", payment_reminder: "pay", payment_rejected: "pay",
   booking_requested_host: "admin", booking_withdrawn_host: "admin", new_request: "admin", request_reminder: "admin",
-  payment_submitted: "admin", alert: "admin",
+  payment_submitted: "admin", alert: "admin", review_submitted: "admin",
+  review_request: "review",
 };
 
-/** The From header for one kind of email: EMAIL_FROM with the part before the @ swapped. */
-export function senderFor(from: string, kind: string | null): string {
+/**
+ * The From header for one kind of email: EMAIL_FROM with the part before the @ swapped.
+ * An address set in EMAIL_FROM_BOOKING, _CONFIRMATION, _PAY, _REVIEW or _ADMIN wins for that group.
+ */
+export function senderFor(from: string, kind: string | null, overrides: Record<string, string | undefined> = config.emailSenders): string {
   const local = kind ? SENDERS[kind] : undefined;
-  return local ? from.replace(/[^\s<>@]+@/, `${local}@`) : from;
+  if (!local) return from;
+  const address = overrides[local];
+  if (address) return address.includes("<") ? address : `${from.match(/^(.*?)\s*</)?.[1] ?? ""} <${address}>`.trim();
+  return from.replace(/[^\s<>@]+@/, `${local}@`);
 }
 
 /** Send an email through Resend. Never logs the API key; logs the text only in local development. */

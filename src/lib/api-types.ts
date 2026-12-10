@@ -1386,6 +1386,8 @@ export interface components {
             upcomingBookings: number;
         };
         AdminReview: {
+            /** @description Booking the review was written for (guest reviews) */
+            bookingReference?: string | null;
             comment: string;
             /** Format: date-time */
             createdAt: string;
@@ -1399,6 +1401,8 @@ export interface components {
             propertyName?: string | null;
             /** Format: int32 */
             rating: number;
+            /** @description HOST (added by the host), GUEST (sent from the review link) or AIRBNB (copied from Airbnb) */
+            source: string;
         };
         AdminUser: {
             email: string;
@@ -2420,8 +2424,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             propertyName?: string | null;
+            propertySlug?: string | null;
             /** Format: int32 */
             rating: number;
+            /** @description HOST (added by the host), GUEST (sent from the review link) or AIRBNB (copied from Airbnb) */
+            source: string;
         };
         ReviewPatch: {
             isPublished: boolean;

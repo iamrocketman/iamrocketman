@@ -499,6 +499,7 @@ export default async function HomePage() {
                 </figure>
               ))}
             </div>
+            <Link href="/reviews" className="btn btn-ghost mt-8">Read all {allReviews.length > reviews.length ? `${allReviews.length}+ ` : ""}reviews</Link>
           </div>
         </section>
       )}

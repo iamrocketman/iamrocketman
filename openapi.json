@@ -3557,9 +3557,17 @@
           "rating",
           "comment",
           "isPublished",
-          "createdAt"
+          "createdAt",
+          "source"
         ],
         "properties": {
+          "bookingReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Booking the review was written for (guest reviews)"
+          },
           "comment": {
             "type": "string"
           },
@@ -3599,6 +3607,10 @@
           "rating": {
             "type": "integer",
             "format": "int32"
+          },
+          "source": {
+            "type": "string",
+            "description": "HOST (added by the host), GUEST (sent from the review link) or AIRBNB (copied from Airbnb)"
           }
         }
       },
@@ -6616,7 +6628,8 @@
           "guestName",
           "rating",
           "comment",
-          "createdAt"
+          "createdAt",
+          "source"
         ],
         "properties": {
           "comment": {
@@ -6645,9 +6658,19 @@
               "null"
             ]
           },
+          "propertySlug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "rating": {
             "type": "integer",
             "format": "int32"
+          },
+          "source": {
+            "type": "string",
+            "description": "HOST (added by the host), GUEST (sent from the review link) or AIRBNB (copied from Airbnb)"
           }
         }
       },

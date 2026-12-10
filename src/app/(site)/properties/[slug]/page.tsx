@@ -179,6 +179,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
                   </figure>
                 ))}
               </div>
+              <Link href={`/reviews?property=${encodeURIComponent(p.slug)}`} className="btn btn-ghost btn-sm mt-4">See all reviews</Link>
             </section>
           )}
         </div>

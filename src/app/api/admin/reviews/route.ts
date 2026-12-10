@@ -9,8 +9,8 @@ export const GET = route(async (req) => {
   await requireAdmin(req);
   return query(
     `SELECT r.id, r.property_id AS "propertyId", p.name AS "propertyName", r.guest_name AS "guestName", r.guest_origin AS "guestOrigin", r.rating,
-            r.comment, r.is_published AS "isPublished", r.created_at AS "createdAt"
-       FROM reviews r LEFT JOIN properties p ON p.id = r.property_id ORDER BY r.created_at DESC`);
+            r.comment, r.is_published AS "isPublished", r.created_at AS "createdAt", r.source, b.reference AS "bookingReference"
+       FROM reviews r LEFT JOIN properties p ON p.id = r.property_id LEFT JOIN bookings b ON b.id = r.booking_id ORDER BY r.created_at DESC`);
 });
 
 export const POST = route(async (req) => {
@@ -26,9 +26,16 @@ export const POST = route(async (req) => {
   const o = v.optText(e, "guestOrigin", origin, 80);
   const c = v.text(e, "comment", comment, 5, 2000);
   v.intRange(e, "rating", b.rating, 1, 5);
+  // Where it came from (HOST: told to you directly, AIRBNB: copied from Airbnb) and when it was written.
+  const source = b.source === undefined || b.source === null ? "HOST" : b.source;
+  if (source !== "HOST" && source !== "AIRBNB") e.add("source", "Choose where the review came from");
+  const rawDate = b.reviewDate === undefined || b.reviewDate === null || b.reviewDate === "" ? null : b.reviewDate;
+  if (rawDate !== null && (typeof rawDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || Number.isNaN(Date.parse(rawDate)) || Date.parse(rawDate) > Date.now()))
+    e.add("reviewDate", "Enter the date the review was written (not in the future)");
   e.finish();
-  await query("INSERT INTO reviews (property_id, guest_name, guest_origin, rating, comment, is_published) VALUES ($1,$2,$3,$4,$5,$6)",
-    [pid, name, o, b.rating, c, b.isPublished]);
+  await query(
+    "INSERT INTO reviews (property_id, guest_name, guest_origin, rating, comment, is_published, source, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE(($8::date + time '12:00') AT TIME ZONE 'Asia/Dhaka', now()))",
+    [pid, name, o, b.rating, c, b.isPublished, source, rawDate]);
   await audit(u.id, "review.created", "Review", null, null, null);
   return new Response(null, { status: 201 });
 });

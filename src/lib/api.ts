@@ -30,6 +30,7 @@ const ROUTES: Route[] = [
   [/^\/api\/settings$/, [], () => import("@/app/api/settings/route")],
   [/^\/api\/auth\/me$/, [], () => import("@/app/api/auth/me/route")],
   [/^\/api\/pay\/([^/]+)$/, ["reference"], () => import("@/app/api/pay/[reference]/route")],
+  [/^\/api\/review\/([^/]+)$/, ["reference"], () => import("@/app/api/review/[reference]/route")],
   [/^\/api\/account\/me$/, [], () => import("@/app/api/account/me/route")],
   [/^\/api\/account\/bookings$/, [], () => import("@/app/api/account/bookings/route")],
   [/^\/api\/account\/bookings\/([^/]+)$/, ["reference"], () => import("@/app/api/account/bookings/[reference]/route")],
