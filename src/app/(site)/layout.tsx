@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
@@ -19,6 +20,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       </main>
       <Footer s={s} />
       <WhatsAppButton number={s.whatsapp} />
+      {/* Vercel Web Analytics: page views on the public site only (not the admin panel). */}
+      <Analytics />
     </>
   );
 }
