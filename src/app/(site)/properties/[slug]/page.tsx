@@ -137,7 +137,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           {(p.summary || p.description) && (
             <section aria-labelledby="about-h">
               <h2 id="about-h" className="text-2xl font-bold">About this apartment</h2>
-              {p.summary && <p className="mt-3 text-lg text-charcoal/80">{p.summary}</p>}
+              {p.summary && <p className="mt-3 max-w-2xl text-lg leading-relaxed text-charcoal/80">{p.summary}</p>}
               {p.description && <RichDescription text={p.description} summary={p.summary} />}
             </section>
           )}
@@ -171,9 +171,9 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
           {p.amenities.length > 0 && (
             <section aria-labelledby="amen-h">
               <h2 id="amen-h" className="text-2xl font-bold">What this place offers</h2>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3">
                 {p.amenities.map((a) => (
-                  <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
+                  <li key={a.id} className="flex items-center gap-2.5 text-sm text-charcoal/80">
                     <AmenityIcon name={a.icon} className="size-5 text-brand" /> {a.name}
                   </li>
                 ))}
