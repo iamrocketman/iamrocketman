@@ -65,7 +65,7 @@ export const POST = route(async (req) => {
     otherAdults.push(n);
   });
   if (otherAdults.length > b.guests - 1) e.add("otherAdults", "More names than guests");
-  if (!b.acceptTerms) e.add("acceptTerms", "Please read and accept the house rules and damage policy");
+  if (!b.acceptTerms) e.add("acceptTerms", "Please read and accept the house rules, damage and cancellation policy");
   if (b.website) throw ApiError.badRequest("Invalid submission");
   // Decode the photo only once everything cheap has passed.
   let photo: { bytes: Buffer; type: string } | null = null;

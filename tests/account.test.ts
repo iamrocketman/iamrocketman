@@ -140,10 +140,8 @@ describe("guest accounts", () => {
     expect(pay.json().status).toBe("AWAITING_PAYMENT");
     expect((await call("GET", "/api/pay/LS-AAAAPEND", undefined, bob)).status).toBe(404);
     expect((await call("GET", "/api/pay/LS-AAAAPEND")).status).toBe(404);
-    // confirmed bookings can't be cancelled online; pending ones can, once
-    let r = await call("POST", "/api/account/bookings/LS-AAAACONF/cancel", undefined, anna);
-    expect([r.status, r.json().code]).toEqual([409, "NOT_CANCELLABLE"]);
-    r = await call("POST", "/api/account/bookings/LS-AAAAPEND/cancel", undefined, anna);
+    // pending requests can be withdrawn once; confirmed ones are cancelled under the refund policy (tests/changes.test.ts)
+    const r = await call("POST", "/api/account/bookings/LS-AAAAPEND/cancel", undefined, anna);
     expect(r.status, r.text).toBe(200);
     expect(r.json().status).toBe("CANCELLED");
     expect((await call("POST", "/api/account/bookings/LS-AAAAPEND/cancel", undefined, anna)).status).toBe(409);

@@ -1,10 +1,12 @@
 import "server-only";
 import type { Db } from "../db";
 import { sniffImage } from "../images";
+import { POLICY_SUMMARY } from "@/lib/policy";
 
-/** What the guest ticks before sending a request. Stored verbatim with the booking. */
+/** What the guest ticks when booking (stored with each booking): house rules, damage and cancellation policy. */
 export const TERMS_TEXT =
-  "I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay.";
+  "I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay. " +
+  POLICY_SUMMARY;
 export const MAX_ID_PHOTO_BYTES = 5 * 1024 * 1024;
 export const KEEP_ID_DAYS_AFTER_STAY = 90;
 export const KEEP_ID_DAYS_IF_CANCELLED = 30;

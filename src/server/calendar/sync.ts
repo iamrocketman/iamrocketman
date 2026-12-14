@@ -141,7 +141,12 @@ export async function buildPropertyExport(token: string): Promise<string | null>
   const [bookings, blocks] = await Promise.all([
     query<{ id: string; check_in: string; check_out: string; updated_at: Date }>(
       `SELECT id, check_in, check_out, updated_at FROM bookings WHERE property_id = $1 AND status IN ${HELD_STATUSES}
-         AND NOT (status = 'AWAITING_PAYMENT' AND payment_expires_at < now()) AND check_out > $2 ORDER BY check_in`, [prop.id, from]),
+         AND NOT (status = 'AWAITING_PAYMENT' AND payment_expires_at < now()) AND check_out > $2
+       UNION ALL
+       -- new dates held for a guest's date change while they pay the difference
+       SELECT id, new_check_in, new_check_out, created_at FROM booking_changes WHERE property_id = $1
+         AND (status = 'PAYMENT_SUBMITTED' OR (status = 'AWAITING_PAYMENT' AND expires_at > now())) AND new_check_out > $2
+       ORDER BY 2`, [prop.id, from]),
     query<{ id: string; start_date: string; end_date: string; created_at: Date }>(
       "SELECT id, start_date, end_date, created_at FROM blocked_dates WHERE property_id = $1 AND end_date > $2 ORDER BY start_date", [prop.id, from]),
   ]);

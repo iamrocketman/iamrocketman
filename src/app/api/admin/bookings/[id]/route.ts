@@ -7,6 +7,7 @@ import { findConflicts } from "@/server/booking/availability";
 import { BOOKING_COLS, bookingDto, type BookingRow } from "@/server/booking/model";
 import { loadBooking, PAYMENT_COLS } from "@/server/admin/bookings";
 import * as v from "@/server/validate";
+import { changeDto, openChange } from "@/server/booking/changes";
 
 export const GET = route<{ id: string }>(async (req, p) => {
   await requireAdmin(req);
@@ -28,7 +29,11 @@ export const GET = route<{ id: string }>(async (req, p) => {
     `SELECT home_address AS "homeAddress", emergency_name AS "emergencyName", emergency_phone AS "emergencyPhone", other_adults AS "otherAdults",
             terms_text AS "termsText", terms_accepted_at AS "termsAcceptedAt", id_photo IS NOT NULL AS "hasIdPhoto", id_photo_purged_at AS "idPhotoPurgedAt"
        FROM booking_guest_details WHERE booking_id = $1`, [b.id]);
-  return { booking: bookingDto(b), propertyName: prop.name, propertySlug: prop.slug, payments, amountPaid, conflicts, overlappingPending, guestDetails, auditLog };
+  const open = await openChange(b.id);
+  return {
+    booking: bookingDto(b), propertyName: prop.name, propertySlug: prop.slug, payments, amountPaid, conflicts, overlappingPending, guestDetails, auditLog,
+    change: open ? changeDto(open) : null,
+  };
 });
 
 const PAYMENT_STATUSES = ["UNPAID", "PARTIALLY_PAID", "PAID", "REFUNDED"];

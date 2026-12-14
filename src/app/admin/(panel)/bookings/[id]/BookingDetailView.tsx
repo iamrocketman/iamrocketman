@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorNote, FieldError, fmtDate, fmtDateTime, formatBDT, Loading, PageHeader, StatusBadge, useAction, useLoad } from "@/components/admin/kit";
 import { FlowActions } from "@/components/admin/FlowActions";
+import { ChangeRefundCard, type AdminChange } from "@/components/admin/ChangeRefundCard";
 import { api, type Schemas } from "@/lib/client";
 import { whatsappLink } from "@/lib/whatsapp";
 
-type Detail = Schemas["BookingDetail"];
+type Detail = Schemas["BookingDetail"] & { change?: AdminChange | null };
+type Refund = { refundDue?: number; refundSentAt?: string | null; refundNote?: string | null };
 const KIND: Record<string, string> = { booking: "Another booking (held or confirmed)", external: "Airbnb / external calendar", block: "Manual block" };
 
 export function BookingDetailView({ id }: { id: string }) {
@@ -176,6 +178,10 @@ export function BookingDetailView({ id }: { id: string }) {
         </div>
 
         <div className="space-y-6">
+          <ChangeRefundCard
+            id={b.id} change={data.change ?? null} onChanged={reload}
+            refundDue={(b as Refund).refundDue ?? 0} refundSentAt={(b as Refund).refundSentAt ?? null} refundNote={(b as Refund).refundNote ?? null}
+          />
           <Card>
             <CardHeader><CardTitle>Actions</CardTitle></CardHeader>
             <CardContent className="space-y-3">
