@@ -15,15 +15,24 @@ const CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
 
 export const GET = route<{ id: string }>(async (req, { id }) => {
   if (!UUID.test(id)) throw ApiError.badRequest("Invalid image id");
+  // Only canonical URLs reach the database and the resizer: "?w=" one of WIDTHS, or nothing.
+  // Anything else (odd widths, extra parameters meant to dodge the CDN cache) is sent to the
+  // canonical URL, which the CDN already holds, so a flood of variations costs us nothing.
+  const url = new URL(req.url);
+  const raw = url.searchParams.get("w");
+  const asked = raw === null ? null : Number(raw);
+  const width = asked === null || !Number.isFinite(asked) || asked <= 0 ? null : WIDTHS.find((w) => w >= asked) ?? WIDTHS[WIDTHS.length - 1];
+  const canonical = `/api/images/${id.toLowerCase()}${width ? `?w=${width}` : ""}`;
+  if (`${url.pathname}${url.search}` !== canonical)
+    return new Response(null, { status: 308, headers: { location: canonical, "cache-control": CACHE, "cdn-cache-control": CACHE } });
+
   const row = await queryOne<{ content_type: string; data: Buffer }>("SELECT content_type, data FROM image_blobs WHERE image_id = $1", [id]);
   if (!row) throw ApiError.notFound("Image");
   const headers = { "cache-control": CACHE, "cdn-cache-control": CACHE, "x-content-type-options": "nosniff" };
-
-  const asked = Number(new URL(req.url).searchParams.get("w"));
-  if (!Number.isFinite(asked) || asked <= 0) return new Response(new Uint8Array(row.data), { headers: { ...headers, "content-type": row.content_type } });
-  const width = WIDTHS.find((w) => w >= asked) ?? WIDTHS[WIDTHS.length - 1];
+  if (!width) return new Response(new Uint8Array(row.data), { headers: { ...headers, "content-type": row.content_type } });
   try {
-    const out = await sharp(row.data, { failOn: "none" })
+    // Uploads are at most 8 MB; refuse decompression bombs beyond ~50 megapixels.
+    const out = await sharp(row.data, { failOn: "none", limitInputPixels: 50_000_000 })
       .rotate() // respect the phone's EXIF orientation
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 75 })

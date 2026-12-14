@@ -115,7 +115,12 @@ describe("HTTP surface", () => {
     const up = (await call("POST", `/api/admin/properties/${p}/images`, photoForm([["room.jpg", jpg]]), cookie)).json()[0];
     const get = (w: string) => import("@/app/api/images/[id]/route").then((m) => m.GET(new Request(`http://localhost:3000${up.url}?w=${w}`), { params: Promise.resolve({ id: up.id }) }));
     const meta = async (r: Response) => sharp(Buffer.from(await r.arrayBuffer())).metadata();
-    let small = await get("600");
+    // Odd widths and cache-busting extras are redirected to the one canonical URL per size.
+    for (const odd of ["600", "640&x=1", "0640"]) {
+      const r3 = await get(odd);
+      expect([r3.status, r3.headers.get("location")]).toEqual([308, `${up.url}?w=640`]);
+    }
+    let small = await get("640");
     expect([small.headers.get("content-type"), small.headers.get("cache-control")]).toEqual(["image/webp", "public, max-age=31536000, s-maxage=31536000, immutable"]);
     expect((await meta(small)).width).toBe(640);
     small = await get("3840");
@@ -340,5 +345,23 @@ describe("unknown API paths", () => {
   it("get a JSON 404", async () => {
     const r = await call("GET", "/api/no/such/thing", undefined, null, null);
     expect([r.status, r.json().code]).toEqual([404, "NOT_FOUND"]);
+  });
+});
+
+describe("flood protection", () => {
+  it("turns away one visitor's flood before it reaches the database, without blocking others", async () => {
+    const { allow } = await import("@/server/throttle");
+    const t = 1_000_000;
+    for (let i = 0; i < 600; i++) expect(allow("ip:203.0.113.1", 600, 60_000, t)).toBe(true);
+    expect(allow("ip:203.0.113.1", 600, 60_000, t)).toBe(false);
+    expect(allow("ip:203.0.113.2", 600, 60_000, t)).toBe(true);
+    expect(allow("ip:203.0.113.1", 600, 60_000, t + 60_000)).toBe(true); // next minute
+    // Through the API: the 601st call in a minute from one address gets 429.
+    const { resetThrottle } = await import("@/server/throttle");
+    resetThrottle();
+    for (let i = 0; i < 600; i++) allow("ip:198.51.100.77", 600, 60_000);
+    const r = await call("GET", "/api/settings", undefined, null, null, { "x-forwarded-for": "198.51.100.77" });
+    expect([r.status, r.json().code]).toEqual([429, "RATE_LIMITED"]);
+    expect((await call("GET", "/api/settings", undefined, null, null, { "x-forwarded-for": "198.51.100.78" })).status).toBe(200);
   });
 });

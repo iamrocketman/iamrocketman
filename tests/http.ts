@@ -3,6 +3,7 @@ import path from "node:path";
 import { beforeEach } from "vitest";
 import { pool } from "@/server/db";
 import { flushLater } from "@/server/route";
+import { resetThrottle } from "@/server/throttle";
 import { upsertAdmin } from "@/server/auth";
 import { setFeedSource } from "@/server/calendar/sync";
 import { FeedFetchError } from "@/server/calendar/fetch";
@@ -125,5 +126,6 @@ export function freshDatabasePerTest() {
     outbox.pushes.length = 0;
     outbox.failNext = 0;
     setFeedSource(offlineFeeds);
+    resetThrottle();
   });
 }

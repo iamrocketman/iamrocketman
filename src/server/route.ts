@@ -3,6 +3,14 @@ import { after } from "next/server";
 import { ApiError, toApiError } from "./errors";
 import { csrfCheck } from "./security";
 import { catalogChanged } from "./cache";
+import { allow } from "./throttle";
+import { config } from "./env";
+
+/**
+ * Per-visitor ceiling on every API call (page loads included: pages call the API in-process).
+ * Generous, because many mobile users in Bangladesh share one carrier IP; it only stops floods.
+ */
+const PER_IP_PER_MINUTE = 600;
 
 type Ctx<P> = { params: Promise<P> };
 
@@ -14,6 +22,10 @@ export function route<P = Record<string, never>>(fn: (req: Request, params: P) =
   return async (req: Request, ctx: Ctx<P>): Promise<Response> => {
     let res: Response;
     try {
+      const ipHeader = config.clientIpHeader;
+      const ip = ipHeader ? req.headers.get(ipHeader)?.split(",")[0]?.trim().slice(0, 64) : null;
+      if (ip && !allow(`ip:${ip}`, PER_IP_PER_MINUTE, 60_000))
+        throw ApiError.tooMany("Too many requests. Please wait a minute and try again.");
       csrfCheck(req);
       const out = await fn(req, await ctx.params);
       res = out instanceof Response ? out : Response.json(out ?? null);
