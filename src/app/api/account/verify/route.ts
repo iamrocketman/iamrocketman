@@ -26,7 +26,7 @@ export const POST = route(async (req) => {
   const g = (await queryOne<{ email: string; name: string; first: boolean }>(
     `UPDATE guests SET email_verified_at = COALESCE(email_verified_at, now()), last_login_at = now() WHERE id = $1
      RETURNING email, name, (email_verified_at = now()) AS first`, [id]))!;
-  if (g.first) later(() => guestWelcome(g.email, g.name));
+  if (g.first) later(() => guestWelcome(g.email));
   const session = await createGuestSession(id, ip, userAgent(req.headers));
   await audit(null, "guest.verified", "Guest", id, null, ip);
   return signedIn(session, id);

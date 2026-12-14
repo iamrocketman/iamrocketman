@@ -35,6 +35,9 @@ describe("approval and payment", () => {
   it("full flow with deposit, balance and idempotent actions", async () => {
     const host = await signIn("ADMIN", "host@example.com");
     const p = await makeProperty();
+    await query(
+      "UPDATE properties SET address_line = 'House 12, Road 7', area = 'Uttara Sector 10', city = 'Dhaka', latitude = 23.87, longitude = 90.39, house_rules = '{No smoking,No parties}' WHERE id = $1",
+      [p]);
     // 7 nights at 5000 + 1000 cleaning = 36000; deposit 20% = 7200
     const id = await request(p, "2031-03-01", "2031-03-08", "guest@example.com");
     const ref = await reference(id);
@@ -88,6 +91,11 @@ describe("approval and payment", () => {
     expect(conf?.text).toContain(`YOUR BOOKING NUMBER: ${ref}`);
     expect(conf?.text).toContain(`/booking/status?ref=${ref}`);
     expect(conf?.text).toContain("Paid: ");
+    // The full address, map and house rules arrive with the confirmation, right after payment is verified.
+    expect(conf?.text).toContain("Address: House 12, Road 7, Uttara Sector 10, Dhaka");
+    expect(conf?.text).toContain("Map: https://www.google.com/maps/search/?api=1&query=23.87,90.39");
+    expect(conf?.text).toContain("House rules");
+    expect(conf?.text).toContain("No smoking");
     expect((await post(host, id, "verify-payment")).json().code).toBe("ALREADY_HANDLED");
     d = (await call("GET", `/api/admin/bookings/${id}`, undefined, host)).json();
     expect([d.amountPaid, d.booking.paymentStatus]).toEqual([7200, "PARTIALLY_PAID"]);

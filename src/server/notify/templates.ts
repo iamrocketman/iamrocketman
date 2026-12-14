@@ -298,18 +298,33 @@ export async function paymentReminder(b: BookingRow) {
 
 export const statusLink = (b: BookingRow) => `${site()}/booking/status?ref=${encodeURIComponent(b.reference)}`;
 
+type ConfirmedProp = PropInfo & {
+  area: string; address_line: string; city: string;
+  latitude: number | null; longitude: number | null; house_rules: string[];
+};
+
 /** Payment verified (or confirmed by the host): the guest's confirmation, with the booking number up front. */
 export async function bookingConfirmed(b: BookingRow) {
-  const p = await queryOne<PropInfo & { area: string }>("SELECT name, check_in_time, check_out_time, area FROM properties WHERE id = $1", [b.property_id]).catch(() => null);
+  const p = await queryOne<ConfirmedProp>(
+    "SELECT name, check_in_time, check_out_time, area, address_line, city, latitude, longitude, house_rules FROM properties WHERE id = $1",
+    [b.property_id]).catch(() => null);
   if (!p) return;
   const c = await contact();
   const link = statusLink(b);
+  // The guest has paid (or the host confirmed by hand), so the exact address can go in this email.
+  // Until now it was deliberately withheld on the public site.
+  const address = [p.address_line, p.area, p.city].filter((x) => x && x.trim()).join(", ");
+  const map = p.latitude !== null && p.longitude !== null
+    ? `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || p.name)}`;
+  const rules = p.house_rules.filter((x) => x.trim()).slice(0, 8);
   // Money the host has verified; a booking confirmed by hand may have none yet.
   const paid = Number((await queryOne<{ s: number }>(
     "SELECT COALESCE(sum(amount), 0)::bigint AS s FROM payments WHERE booking_id = $1 AND review = 'VERIFIED'", [b.id]).catch(() => null))?.s ?? 0);
   const due = Math.max(0, b.total_amount - paid);
   const details: Rows = [
     ["Apartment", p.area ? `${p.name}, ${p.area}` : p.name],
+    ["Address", address || "We will send the exact address on WhatsApp before your stay."],
     ["Check-in", `${longDate(b.check_in)}, from ${p.check_in_time}`],
     ["Check-out", `${longDate(b.check_out)}, by ${p.check_out_time}`],
     ["Stay", `${b.nights} night${b.nights > 1 ? "s" : ""}, ${b.guests} guest${b.guests > 1 ? "s" : ""}`],
@@ -324,7 +339,7 @@ export async function bookingConfirmed(b: BookingRow) {
     .join("");
   const h2 = (t: string) => `<h2 style="font-size:15px;color:#202020;margin:24px 0 4px">${esc(t)}</h2>`;
   const steps = [
-    `The day before check-in we will email you the full address, a map link and arrival tips.`,
+    `We will email you again the day before check-in with arrival tips and a reminder.`,
     due > 0 ? `Please have ${bdt(due)} ready at check-in (cash, bKash, Nagad or Upay).` : `Your stay is fully paid, so there is nothing to pay on arrival.`,
     `Bring the photo ID you shared when booking. We check it at the door.`,
     `Need to change something? Reply to this email or contact us with your booking number.`,
@@ -340,6 +355,8 @@ export async function bookingConfirmed(b: BookingRow) {
     `<div style="font-size:13px;color:#777;margin-top:6px">Keep this number. You need it, with your email, to check your booking.</div></div>` +
     `<p style="margin:0 0 8px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#B51F26;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px">View my booking</a></p>` +
     h2("Your stay") + `<table style="font-size:14px">${td(details)}</table>` +
+    `<p style="margin:10px 0 0"><a href="${esc(map)}" style="color:#B51F26;font-weight:700">Open the address in Google Maps</a></p>` +
+    (rules.length ? h2("House rules") + `<ul style="color:#444;font-size:14px;line-height:1.6;padding-left:20px;margin:6px 0">${rules.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
     h2("Payment") + `<table style="font-size:14px">${td(money)}</table>` +
     h2("What happens next") + `<ol style="color:#444;font-size:14px;line-height:1.6;padding-left:20px;margin:6px 0">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` +
     `<p style="color:#777;font-size:13px;line-height:1.6;margin-top:22px">Check your booking any time at ${esc(site())}/booking/status with your booking number and this email address.` +
@@ -356,7 +373,9 @@ export async function bookingConfirmed(b: BookingRow) {
     "",
     "Your stay",
     ...details.map(([k, v]) => `${k}: ${v}`),
+    `Map: ${map}`,
     "",
+    ...(rules.length ? ["House rules", ...rules.map((x) => `- ${x}`), ""] : []),
     "Payment",
     ...money.map(([k, v]) => `${k}: ${v}`),
     "",
@@ -442,7 +461,7 @@ export async function guestResetEmail(to: string, name: string, token: string) {
   ));
 }
 
-export async function guestAlreadyRegistered(to: string, name: string) {
+export async function guestAlreadyRegistered(to: string) {
   await sendDirect(to, "Your Lakeview Stay account", layoutWithButton(
     "You already have an account",
     `Dear guest, someone (probably you) tried to create a Lakeview Stay account with this email, but you already have one.`,
@@ -522,7 +541,7 @@ export async function checkInDetails(b: BookingRow) {
 }
 
 /** After a guest confirms their email address: a short welcome from hello@. */
-export async function guestWelcome(to: string, name: string) {
+export async function guestWelcome(to: string) {
   await sendDirect(to, "Welcome to Lakeview Stay", layoutWithButton(
     "Your account is ready",
     `Dear guest, welcome to Lakeview Stay. Your email is confirmed. From your account you can see your bookings, pay for approved requests and leave a review after your stay.`,

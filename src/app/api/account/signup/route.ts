@@ -25,7 +25,7 @@ export const POST = route(async (req) => {
   const existing = await queryOne<{ id: string; name: string; verified: boolean }>(
     "SELECT id, name, email_verified_at IS NOT NULL AS verified FROM guests WHERE email = $1", [email]);
   if (existing?.verified) {
-    later(() => guestAlreadyRegistered(email, existing.name));
+    later(() => guestAlreadyRegistered(email));
   } else if (existing) {
     // Nobody has proved they own this address yet: the latest sign-up wins.
     await query("UPDATE guests SET name = $2, phone = $3, password_hash = $4, updated_at = now() WHERE id = $1", [existing.id, name, phone, hash]);
