@@ -17,9 +17,9 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
   const account = signedIn ? { href: "/account", label: "My account" } : { href: "/account/login", label: "Sign in" };
   return (
     <HeaderShell>
-      <div className="container-page flex h-[72px] items-center justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="flex h-16 items-center justify-between gap-6 pl-5 pr-2.5 sm:pl-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="flex shrink-0 items-center" aria-label="Lakeview Stay home">
-          <Image src="/brand/logo.svg" alt="Lakeview Stay" width={1276} height={334} priority className="h-10 w-auto" />
+          <Image src="/brand/logo.svg" alt="Lakeview Stay" width={1276} height={334} priority className="h-9 w-auto" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-9 text-[0.95rem] font-medium lg:flex">
           {NAV.map((n) => (
@@ -33,11 +33,11 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
             href={account.href}
             aria-label={account.label}
             title={account.label}
-            className="grid size-10 place-items-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 hover:text-charcoal"
+            className="grid size-10 place-items-center rounded-full text-charcoal/70 transition-colors hover:bg-white/60 hover:text-charcoal"
           >
             <UserRound className="size-5" aria-hidden />
           </Link>
-          <Link href="/properties" className="btn btn-primary btn-sm">
+          <Link href="/properties" className="btn btn-primary btn-sm rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]">
             Book a stay
           </Link>
         </div>

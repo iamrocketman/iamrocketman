@@ -61,6 +61,52 @@
 .marquee { animation: marquee-left 70s linear infinite; will-change: transform; }
 .marquee-right { animation-name: marquee-right; }
 
+/* Liquid glass header (iOS 26 style): the page shows through, blurred and brightened, with a
+   light sheen on top and a bright rim. Falls back to frosted ivory where blur isn't supported
+   or the visitor asked for less transparency. */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgb(255 255 255 / .52), rgb(255 255 255 / .26));
+  -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.04);
+  backdrop-filter: blur(16px) saturate(185%) brightness(1.04);
+  border: 1px solid rgb(255 255 255 / .65);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .9),
+    inset 0 -1px 0 rgb(255 255 255 / .28),
+    inset 0 0 18px rgb(255 255 255 / .18),
+    0 12px 32px -14px rgb(32 32 32 / .28),
+    0 1px 2px rgb(32 32 32 / .06);
+  transition: background .35s ease, box-shadow .35s ease;
+}
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 140% at 12% -30%, rgb(255 255 255 / .75), transparent 55%),
+    radial-gradient(60% 120% at 95% 130%, rgb(255 255 255 / .35), transparent 60%);
+  opacity: .7;
+}
+.liquid-glass.is-scrolled {
+  background: linear-gradient(180deg, rgb(255 255 255 / .72), rgb(255 255 255 / .5));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .95),
+    inset 0 -1px 0 rgb(255 255 255 / .3),
+    inset 0 0 18px rgb(255 255 255 / .22),
+    0 16px 40px -16px rgb(32 32 32 / .35),
+    0 1px 3px rgb(32 32 32 / .08);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass, .liquid-glass.is-scrolled { background: rgb(248 244 236 / .96); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass, .liquid-glass.is-scrolled { background: rgb(248 244 236); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee { animation: none !important; }
   .marquee-row { overflow-x: auto; }
