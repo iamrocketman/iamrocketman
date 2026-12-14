@@ -1,15 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
+import { JsonLd } from "@/components/site/JsonLd";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { formatDate, isValidISODate } from "@/lib/dates";
 import { apiGet, type PublicProperty } from "@/lib/api";
+import { absoluteUrl, breadcrumbJsonLd, itemListJsonLd, webPageJsonLd } from "@/lib/seo";
+
+const TITLE = "Apartments for Rent in Uttara, Dhaka — Short & Long Stay";
+const DESCRIPTION =
+  "Browse furnished apartments in Uttara, Dhaka: a lakeside 3-bedroom in Sector 3 and a 3-bedroom family flat in Sector 10. Live availability, BDT prices and direct booking.";
 
 export const metadata: Metadata = {
-  title: "Furnished Apartments in Uttara, Dhaka",
-  description: "Browse Lakeview Stay's furnished apartments in Uttara, Dhaka. Check availability, compare prices in BDT and send a booking request.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/properties" },
+  keywords: [
+    "apartments for rent Uttara",
+    "short stay apartment Uttara Dhaka",
+    "furnished apartment Uttara",
+    "Airbnb Uttara",
+    "3 bedroom apartment Uttara",
+    "3 bedroom apartment Uttara Sector 10",
+  ],
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/properties",
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Lakeview Stay apartments in Uttara, Dhaka" }],
+  },
 };
 
 const SORTS = [
@@ -54,9 +74,13 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
   return (
     <div className="container-page py-10 md:py-14">
       <header className="max-w-3xl">
-        <p className="eyebrow">Uttara, Dhaka</p>
-        <h1 className="mt-2 text-3xl font-extrabold md:text-5xl">Our apartments</h1>
-        <p className="mt-3 text-charcoal/70">
+        <p className="eyebrow">Short &amp; long stays · Uttara, Dhaka</p>
+        <h1 className="mt-2 text-3xl font-extrabold md:text-5xl">Furnished apartments in Uttara</h1>
+        <p className="mt-4 leading-relaxed text-charcoal/70">
+          Two calm, fully furnished apartments — a lakeside 3-bedroom in Sector 3 and a 2-bedroom in Sector 10 — both minutes from
+          Hazrat Shahjalal International Airport. Compare prices in BDT, check live availability and book direct with the owner.
+        </p>
+        <p className="mt-3 text-sm text-slate">
           {validDates
             ? `Showing availability for ${formatDate(checkIn)} – ${formatDate(checkOut)}${guests ? ` · ${guests} guest${guests > 1 ? "s" : ""}` : ""}.`
             : "Choose dates to see which apartments are available."}
@@ -137,6 +161,20 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
           )}
         </section>
       </div>
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            webPageJsonLd({ path: "/properties", name: TITLE, description: DESCRIPTION, image: absoluteUrl("/opengraph-image.png") }),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Apartments", path: "/properties" },
+            ]),
+            itemListJsonLd(results),
+          ],
+        }}
+      />
     </div>
   );
 }

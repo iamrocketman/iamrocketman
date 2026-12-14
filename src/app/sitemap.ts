@@ -1,17 +1,19 @@
 import type { MetadataRoute } from "next";
 import { apiGet, type PublicProperty } from "@/lib/api";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const properties = await apiGet<PublicProperty[]>("/api/properties").catch(() => [] as PublicProperty[]);
+  const today = new Date();
   return [
-    { url: `${site}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${site}/properties`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${site}/reviews`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/`, lastModified: today, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE_URL}/properties`, lastModified: today, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/uttara`, lastModified: today, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/reviews`, lastModified: today, changeFrequency: "weekly", priority: 0.6 },
     ...properties
       .filter((p) => !p.isPlaceholder)
-      .map((p) => ({ url: `${site}/properties/${p.slug}`, changeFrequency: "daily" as const, priority: 0.8 })),
+      .map((p) => ({ url: `${SITE_URL}/properties/${p.slug}`, lastModified: today, changeFrequency: "daily" as const, priority: 0.8 })),
   ];
 }

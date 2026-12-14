@@ -1,14 +1,32 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ArrowRight, Bath, BadgeCheck, BedDouble, CalendarCheck2, Footprints, HandCoins, MapPin, MessageCircle, Plane, Ruler, ShoppingBag, Star, Users, Utensils } from "lucide-react";
 import { Faq, FAQS } from "@/components/site/Faq";
+import { JsonLd } from "@/components/site/JsonLd";
 import { PhotoMarquee, type MarqueePhoto } from "@/components/site/PhotoMarquee";
 import { shortLocation } from "@/components/site/PropertyCard";
 import { SearchBar } from "@/components/site/SearchBar";
 import { AmenityIcon } from "@/components/icons";
-import { apiGet, type AmenityDto, type PublicProperty, type ReviewDto } from "@/lib/api";
+import { apiGet, type AmenityDto, type ReviewDto } from "@/lib/api";
+import { getPublicProperties } from "@/lib/catalog";
 import { getSettings, whatsappLink } from "@/lib/settings";
 import { formatBDT } from "@/lib/pricing";
+import {
+  absoluteUrl, averageRating, faqJsonLd, itemListJsonLd, lodgingBusinessJsonLd,
+  organizationJsonLd, webPageJsonLd, websiteJsonLd,
+} from "@/lib/seo";
+
+const TITLE = "Furnished Apartments in Uttara, Dhaka";
+const DESCRIPTION =
+  "Airbnb-style furnished apartments in Uttara, Dhaka — two calm stays near Shahjalal Airport, clear BDT prices and direct booking with the owner.";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
 
 const WHY = [
   { icon: HandCoins, title: "Clear prices in BDT", text: "Nightly rate and any cleaning fee shown up front. The total is calculated before you send a request." },
@@ -22,7 +40,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [properties, allReviews, settings, allAmenities] = await Promise.all([
-    apiGet<PublicProperty[]>("/api/properties").catch(() => [] as PublicProperty[]),
+    getPublicProperties(),
     apiGet<ReviewDto[]>("/api/reviews").catch(() => [] as ReviewDto[]),
     getSettings(),
     // amenities offered by at least one active apartment
@@ -70,11 +88,23 @@ export default async function HomePage() {
 
   const prices = properties.map((p) => Number(p.nightlyPrice)).filter((n) => n > 0);
   const fromPrice = prices.length ? Math.min(...prices) : null;
+  const priceRange = prices.length
+    ? `${formatBDT(Math.min(...prices))}–${formatBDT(Math.max(...prices))} per night`
+    : undefined;
+  const rating = averageRating(allReviews);
 
-  const faqLd = {
+  // One graph: the brand, the business, the site, this page, the apartments and the FAQ,
+  // cross-linked by @id so search engines treat them as one entity.
+  const ld = {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    "@graph": [
+      organizationJsonLd(settings),
+      lodgingBusinessJsonLd(settings, { priceRange, rating, rooms: properties.length }),
+      websiteJsonLd(settings),
+      webPageJsonLd({ path: "/", name: TITLE, description: DESCRIPTION, image: absoluteUrl("/opengraph-image.png") }),
+      itemListJsonLd(properties),
+      faqJsonLd(FAQS),
+    ],
   };
 
   const facts = [
@@ -93,10 +123,10 @@ export default async function HomePage() {
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-brand">
               <span className="h-px w-8 bg-brand/60" aria-hidden /> Furnished apartments · Uttara, Dhaka
             </p>
-            <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[0.98] text-charcoal sm:text-6xl xl:text-[5.25rem]">
+            <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[0.98] text-charcoal sm:text-6xl xl:text-[4.6rem]">
               Stay comfortably.
               <br />
-              <span className="accent font-normal text-brand">Feel at home.</span>
+              <span className="accent font-normal text-brand">Feel at home in Uttara.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-charcoal/70 sm:text-lg">
               Calm, fully furnished apartments in green, lakeside Uttara, minutes from the airport. Book directly with the owner.
@@ -283,6 +313,61 @@ export default async function HomePage() {
           ) : (
             <p className="mt-10 rounded-2xl border border-dashed border-line bg-white p-10 text-center text-slate">New apartments are being added. Please check back soon.</p>
           )}
+        </div>
+      </section>
+
+      {/* LOCAL SEO: the "stay in Uttara / Airbnb alternative" story, with internal links */}
+      <section className="bg-white py-16 md:py-24" aria-labelledby="uttara-h">
+        <div className="container-page grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+          <div className="reveal">
+            <p className="eyebrow">Staying in Uttara</p>
+            <h2 id="uttara-h" className="mt-3 text-3xl font-extrabold md:text-5xl">
+              An Airbnb alternative <span className="accent font-normal text-brand">in Uttara, Dhaka</span>
+            </h2>
+            <div className="mt-5 max-w-2xl space-y-4 leading-relaxed text-charcoal/70">
+              <p>
+                If you are searching for an Airbnb in Uttara, Lakeview Stay offers two fully furnished apartments instead: one beside the
+                lake in Sector 3 and one in Sector 10. Both are set up for real stays — full kitchens, air conditioning, fast Wi-Fi and
+                space to work — not just a room for the night.
+              </p>
+              <p>
+                Uttara is Dhaka&apos;s calm, green northern district and the closest part of the city to Hazrat Shahjalal International
+                Airport. Dhaka Metro Line 6 and rideshare apps make it easy to reach the rest of the city, while cafés, bakeries and
+                supermarkets are a short walk from both apartments.
+              </p>
+              <p>
+                Booking direct means you deal with the owner, not a platform: the price you see is in BDT with no extra guest service fee
+                added by us, your dates are confirmed by a person, and your questions go straight to the people who look after the
+                apartment.
+              </p>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/uttara" className="btn btn-dark">
+                Read the Uttara stay guide <ArrowRight className="size-4" aria-hidden />
+              </Link>
+              <Link href="/properties" className="btn btn-ghost">
+                Compare both apartments
+              </Link>
+            </div>
+          </div>
+          <ul className="reveal grid content-start gap-3">
+            {[
+              { icon: Plane, t: "Minutes from the airport", d: "Typically 10–25 minutes by car or CNG to Shahjalal International, depending on traffic." },
+              { icon: CalendarCheck2, t: "Calendar synced with Airbnb", d: "Direct bookings and our Airbnb calendar are combined, so the dates you see are the dates we hold." },
+              { icon: BadgeCheck, t: "No platform service fee from us", d: "You pay the nightly rate and cleaning fee shown in BDT. No guest service fee is added on top." },
+              { icon: MapPin, t: "Sector 3 and Sector 10", d: "Choose the lakeside apartment in Sector 3 or the quieter Sector 10 flat, both in Uttara." },
+            ].map(({ icon: Icon, t, d }) => (
+              <li key={t} className="flex gap-4 rounded-2xl border border-line bg-ivory/60 p-5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span>
+                  <span className="block font-semibold">{t}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-charcoal/65">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -547,7 +632,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={ld} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { AuthCard } from "@/components/account/AuthCard";
 import { SignupForm } from "@/components/account/SignupForm";
 
-export const metadata = { title: "Create an account" };
+export const metadata = { title: "Create an account", robots: { index: false, follow: true } };
 
 export default function SignupPage() {
   return (

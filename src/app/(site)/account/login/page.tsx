@@ -3,7 +3,7 @@ import { AuthCard } from "@/components/account/AuthCard";
 import { GuestLoginForm } from "@/components/account/GuestLoginForm";
 import { safeAccountNext } from "@/lib/booking-status";
 
-export const metadata = { title: "Sign in" };
+export const metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 export default async function GuestLoginPage({ searchParams }: PageProps<"/account/login">) {
   const next = safeAccountNext((await searchParams).next);

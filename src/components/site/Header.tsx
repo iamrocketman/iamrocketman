@@ -7,6 +7,7 @@ import { MobileNav } from "./MobileNav";
 // Kept short on purpose: phone, booking status and FAQ details also live in the footer.
 const NAV = [
   { href: "/properties", label: "Apartments" },
+  { href: "/uttara", label: "Uttara guide" },
   { href: "/#location", label: "Location" },
   { href: "/reviews", label: "Reviews" },
   { href: "/#faq", label: "FAQ" },

@@ -8,7 +8,7 @@ import { formatDate, todayIn } from "@/lib/dates";
 import { formatBDT } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My account" };
+export const metadata = { title: "My account", robots: { index: false, follow: true } };
 
 type Summary = Schemas["GuestBookingSummary"];
 

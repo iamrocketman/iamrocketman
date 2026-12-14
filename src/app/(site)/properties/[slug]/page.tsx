@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Bath, BedDouble, ChevronLeft, Clock, DoorOpen, Info, MapPin, Ruler, Star, Users } from "lucide-react";
+import { BadgeCheck, Bath, BedDouble, ChevronRight, Clock, DoorOpen, Info, MapPin, Ruler, Star, Users } from "lucide-react";
 import { AmenityIcon } from "@/components/icons";
 import { BookingWidget } from "@/components/site/BookingWidget";
 import { Gallery } from "@/components/site/Gallery";
+import { JsonLd } from "@/components/site/JsonLd";
 import { RichDescription } from "@/components/site/RichDescription";
 import { apiGetOrNull, type PropertyDetail } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/dates";
 import { formatBDT } from "@/lib/pricing";
+import { absoluteUrl, apartmentJsonLd, breadcrumbJsonLd, clamp, webPageJsonLd } from "@/lib/seo";
 import { getSettings, whatsappLink } from "@/lib/settings";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22,14 +24,35 @@ export async function generateMetadata({ params }: PageProps<"/properties/[slug]
   const { slug } = await params;
   const p = await load(slug);
   if (!p) return { title: "Apartment not found", robots: { index: false } };
-  const description = (p.summary || p.description || `Furnished apartment in ${p.approxLocation || "Uttara, Dhaka"}.`).slice(0, 160);
-  const img = p.images[0];
+  const area = p.area || "Uttara";
+  const city = p.city || "Dhaka";
+  const title = `${p.name} — Furnished Apartment in ${area}, ${city}`;
+  const description = clamp(
+    `${p.summary || p.description || `Furnished apartment in ${area}, ${city}.`} From ${formatBDT(Number(p.nightlyPrice))} a night for up to ${p.maxGuests} guests. Book direct with the owner.`,
+    160,
+  );
+  const images = p.images.slice(0, 3).map((i) => ({ url: i.url, alt: i.alt || p.name }));
   return {
-    title: p.name,
+    title,
     description,
+    keywords: [
+      p.name,
+      `apartment in ${area}`,
+      `furnished apartment ${city}`,
+      `Airbnb ${area}`,
+      `short stay ${area}`,
+      `${p.bedrooms} bedroom apartment ${area}`,
+    ],
     alternates: { canonical: `/properties/${p.slug}` },
     robots: p.isPlaceholder ? { index: false, follow: true } : undefined,
-    openGraph: { title: p.name, description, type: "website", url: `/properties/${p.slug}`, images: img ? [{ url: img.url, alt: img.alt || p.name }] : undefined },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/properties/${p.slug}`,
+      images: images.length ? images : [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: p.name }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -46,31 +69,44 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
   const hasPin = p.latitude != null && p.longitude != null;
   const mapQuery = hasPin ?`${p.latitude},${p.longitude}` : `${p.approxLocation || `${p.area}, ${p.city}`}, Bangladesh`;
   const avgRating = p.reviews.length ? p.reviews.reduce((a, r) => a + r.rating, 0) / p.reviews.length : null;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const area = p.area || "Uttara";
+  const city = p.city || "Dhaka";
+  const pageTitle = `${p.name} — Furnished Apartment in ${area}, ${city}`;
+  const pageDescription = clamp(
+    `${p.summary || p.description || `Furnished apartment in ${area}, ${city}.`} From ${formatBDT(Number(p.nightlyPrice))} a night for up to ${p.maxGuests} guests. Book direct with the owner.`,
+    160,
+  );
+  const ogImage = p.images[0]?.url ?? "/opengraph-image.png";
 
   const ld = {
     "@context": "https://schema.org",
-    "@type": "Apartment",
-    name: p.name,
-    description: p.summary || p.description,
-    url: `${siteUrl}/properties/${p.slug}`,
-    image: p.images.map((i) => new URL(i.url, siteUrl).toString()),
-    numberOfRooms: p.bedrooms,
-    numberOfBedrooms: p.bedrooms,
-    numberOfBathroomsTotal: p.bathrooms,
-    occupancy: { "@type": "QuantitativeValue", maxValue: p.maxGuests },
-    ...(p.sizeSqft ? { floorSize: { "@type": "QuantitativeValue", value: p.sizeSqft, unitCode: "FTK" } } : {}),
-    amenityFeature: p.amenities.map((a) => ({ "@type": "LocationFeatureSpecification", name: a.name, value: true })),
-    address: { "@type": "PostalAddress", addressLocality: p.area || "Uttara", addressRegion: p.city || "Dhaka", addressCountry: "BD" },
-    ...(p.latitude != null && p.longitude != null ? { geo: { "@type": "GeoCoordinates", latitude: p.latitude, longitude: p.longitude } } : {}),
-    ...(avgRating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: avgRating.toFixed(1), reviewCount: p.reviews.length } } : {}),
+    "@graph": [
+      apartmentJsonLd(p),
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Apartments", path: "/properties" },
+        { name: p.name, path: `/properties/${p.slug}` },
+      ]),
+      webPageJsonLd({
+        path: `/properties/${p.slug}`,
+        name: pageTitle,
+        description: pageDescription,
+        image: ogImage.startsWith("http") ? ogImage : absoluteUrl(ogImage),
+      }),
+    ],
   };
 
   return (
     <div className="container-page py-8 md:py-12">
-      <Link href="/properties" className="inline-flex items-center gap-1 text-sm text-slate hover:text-charcoal">
-        <ChevronLeft className="size-4" aria-hidden /> All apartments
-      </Link>
+      <nav aria-label="Breadcrumb" className="text-sm text-slate">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link href="/" className="hover:text-charcoal">Home</Link></li>
+          <li aria-hidden><ChevronRight className="size-3.5" /></li>
+          <li><Link href="/properties" className="hover:text-charcoal">Apartments</Link></li>
+          <li aria-hidden><ChevronRight className="size-3.5" /></li>
+          <li aria-current="page" className="font-medium text-charcoal">{p.name}</li>
+        </ol>
+      </nav>
 
       <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -105,6 +141,32 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
               {p.description && <RichDescription text={p.description} summary={p.summary} />}
             </section>
           )}
+
+          <section aria-labelledby="direct-h" className="rounded-3xl border border-line bg-white p-6 md:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 id="direct-h" className="text-2xl font-bold">Book direct instead of Airbnb</h2>
+                <p className="mt-3 max-w-2xl leading-relaxed text-charcoal/70">
+                  {p.name} is let by the owners, so you are not booking through a platform. {area ? `In ${area}, ${city}, ` : ""}
+                  you pay the BDT rate shown above with no guest service fee added by us, and your dates are confirmed by a person.
+                </p>
+              </div>
+              <Link href="/uttara" className="btn btn-ghost btn-sm">Uttara stay guide</Link>
+            </div>
+            <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
+              {[
+                { t: "Straight to the owner", d: "Early check-in, a late arrival or a question — you talk to the people who run the apartment." },
+                { t: "Airbnb calendar included", d: "Availability combines direct bookings, manual blocks and our Airbnb feed." },
+                { t: "Pay after confirmation", d: "Send a request first; payment details follow once your dates are confirmed." },
+              ].map((x) => (
+                <li key={x.t} className="rounded-2xl bg-ivory/70 p-4">
+                  <BadgeCheck className="size-5 text-brand" aria-hidden />
+                  <span className="mt-2 block font-semibold">{x.t}</span>
+                  <span className="mt-1 block leading-relaxed text-charcoal/65">{x.d}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {p.amenities.length > 0 && (
             <section aria-labelledby="amen-h">
@@ -151,6 +213,10 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             ) : (
               <p className="mt-2 text-sm text-charcoal/70">{p.approxLocation || `${p.area}, ${p.city}`}. The exact address is shared after your booking is confirmed.</p>
             )}
+            <p className="mt-2 text-sm text-charcoal/60">
+              New to the area? Read our guide to{" "}
+              <Link href="/uttara" className="font-medium text-brand underline-offset-4 hover:underline">where to stay in Uttara</Link>.
+            </p>
             <div className="mt-4 overflow-hidden rounded-[1.5rem] border border-line">
               <iframe
                 title={hasPin ? `Map showing ${p.name}` : `Map showing the area of ${p.name}`}
@@ -209,7 +275,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
         </aside>
       </div>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <JsonLd data={ld} />
     </div>
   );
 }
