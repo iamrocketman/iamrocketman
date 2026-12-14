@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, ChevronLeft, Clock, CreditCard, Info, MapPin, MessageCircle, Phone, Users } from "lucide-react";
 import { CancelRequestButton } from "@/components/account/AccountActions";
+import { CancelBookingButton, ChangeDates, PendingChange, PolicyCard, type SelfService } from "@/components/account/StayChanges";
 import { PropertyPhoto } from "@/components/site/PropertyPhoto";
 import { guestGet } from "@/lib/account";
 import { ApiError, type Schemas } from "@/lib/api";
@@ -13,7 +14,7 @@ import { getSettings, whatsappLink } from "@/lib/settings";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Booking details" };
 
-type Detail = Schemas["GuestBookingDetail"];
+type Detail = Schemas["GuestBookingDetail"] & { selfService: SelfService; refundDue: number; refundSentAt: string | null };
 
 export default async function AccountBookingPage({ params }: PageProps<"/account/bookings/[reference]">) {
   const { reference } = await params;
@@ -58,6 +59,12 @@ export default async function AccountBookingPage({ params }: PageProps<"/account
             {active && daysToGo > 0 ? ` Check-in is in ${daysToGo} day${daysToGo > 1 ? "s" : ""}.` : ""}
             {active && daysToGo === 0 ? " Check-in is today." : ""}
           </p>
+          {b.selfService.change && <PendingChange reference={b.reference} c={b.selfService.change} />}
+          {b.selfService.lastChange?.status === "APPLIED" && (
+            <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
+              Your dates were changed from {formatDate(b.selfService.lastChange.oldCheckIn)} – {formatDate(b.selfService.lastChange.oldCheckOut)}.
+            </p>
+          )}
           {canPay && (
             <div className="card flex flex-col gap-3 border-brand/30 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -139,11 +146,15 @@ export default async function AccountBookingPage({ params }: PageProps<"/account
 
           <div className="card space-y-3 p-6">
             <h2 className="flex items-center gap-2 text-lg font-bold"><Clock className="size-5 text-brand" aria-hidden /> Need anything?</h2>
-            <p className="text-sm text-charcoal/70">Questions, late arrival or changes to your dates: get in touch and mention {b.reference}.</p>
+            <p className="text-sm text-charcoal/70">Questions or late arrival: get in touch and mention {b.reference}.</p>
             {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full"><MessageCircle className="size-4" /> WhatsApp us</a>}
             {settings.phone && <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="btn btn-ghost w-full"><Phone className="size-4" /> {settings.phone}</a>}
             {(b.status === "PENDING_APPROVAL" || b.status === "AWAITING_PAYMENT") && <CancelRequestButton reference={b.reference} />}
+            {!b.selfService.change && <ChangeDates reference={b.reference} checkIn={b.checkIn} checkOut={b.checkOut} s={b.selfService} />}
+            {(b.status === "CONFIRMED" || b.status === "PAYMENT_SUBMITTED") && <CancelBookingButton reference={b.reference} s={b.selfService} />}
           </div>
+
+          <PolicyCard s={b.selfService} status={b.status} refundDue={b.refundDue} refundSentAt={b.refundSentAt} />
 
           <Link href={`/properties/${b.propertySlug}`} className="block text-center text-sm font-semibold text-brand hover:underline">View the apartment</Link>
         </aside>

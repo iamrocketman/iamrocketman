@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, IdCard, Loader2, Lock, RefreshCw } from "lucide-react";
 import { api, type Schemas } from "@/lib/client";
+import { POLICY_SUMMARY } from "@/lib/policy";
 
 const FALLBACK_TERMS =
-  "I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay.";
+  "I confirm these details are true. I agree to the house rules, and I will pay for any damage to, or loss of, the apartment, its furniture or its contents during my stay. " +
+  POLICY_SUMMARY;
 
 /**
  * Shrinks a phone photo to a JPEG of at most ~1800 px before upload. This keeps uploads fast

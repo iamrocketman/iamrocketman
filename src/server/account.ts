@@ -5,6 +5,8 @@ import { phone } from "./validate";
 import { GUEST_COOKIE, cookieHeader } from "./auth";
 import { GUEST_SESSION_TTL_SECS, MIN_PASSWORD, type GuestUser } from "./guest";
 import { json } from "./route";
+import { cancellationTerms, changeDto, checkInAt, openChange, lastChange } from "./booking/changes";
+import { CHANGE_MIN_HOURS } from "@/lib/policy";
 
 // Helpers for /api/account/*. A guest's bookings are those made
 // while signed in (guest_id) plus any with the guest's verified email.
@@ -39,7 +41,7 @@ export const SUMMARY_COLS = `b.reference, b.status, b.payment_status AS "payment
 
 export async function findDetail(g: GuestUser, reference: string) {
   const r = await queryOne(
-    `SELECT ${SUMMARY_COLS},
+    `SELECT ${SUMMARY_COLS}, b.id AS "_id", b.refund_due AS "refundDue", b.refund_sent_at AS "refundSentAt",
             b.guest_name AS "guestName", b.guest_phone AS "guestPhone", b.guest_message AS "guestMessage", b.nightly_rate AS "nightlyRate",
             b.subtotal, b.cleaning_fee AS "cleaningFee", p.check_in_time AS "checkInTime", p.check_out_time AS "checkOutTime", p.house_rules AS "houseRules",
             COALESCE(NULLIF(p.approx_location, ''), p.area || ', ' || p.city) AS location,
@@ -56,5 +58,38 @@ export async function findDetail(g: GuestUser, reference: string) {
     [g.id, g.email, reference.trim().toUpperCase()],
   );
   if (!r) throw ApiError.notFound("Booking");
-  return r;
+  const { _id, ...detail } = r as { _id: string; status: string } & Record<string, unknown>;
+  return { ...detail, selfService: await selfService(_id, detail.status) };
+}
+
+/** Booking id of one of the guest's bookings (404 when it isn't theirs). */
+export async function ownedBookingId(g: GuestUser, reference: string): Promise<string> {
+  if (Buffer.byteLength(reference) > 20) throw ApiError.notFound("Booking");
+  const r = await queryOne<{ id: string }>(`SELECT b.id FROM bookings b WHERE ${OWNED} AND b.reference = $3`, [g.id, g.email, reference.trim().toUpperCase()]);
+  if (!r) throw ApiError.notFound("Booking");
+  return r.id;
+}
+
+/** What the guest may do now (cancel, change dates), the refund they would get, and any open date change. */
+async function selfService(id: string, status: string) {
+  const paidStage = status === "CONFIRMED" || status === "PAYMENT_SUBMITTED";
+  const [terms, at, open, last] = await Promise.all([
+    paidStage ? cancellationTerms(id) : null, checkInAt(id), openChange(id), lastChange(id),
+  ]);
+  const pay = open?.status === "AWAITING_PAYMENT"
+    ? await queryOne<{ bkash: string; nagad: string; upay: string; instructions: string }>(
+        `SELECT bkash_number AS bkash, nagad_number AS nagad, upay_number AS upay, payment_instructions AS instructions FROM site_settings WHERE id = 1`)
+    : null;
+  return {
+    checkInAt: at,
+    hoursToCheckIn: terms?.hoursToCheckIn ?? null,
+    canCancel: !!terms && terms.percent !== null,
+    cancelPercent: terms?.percent ?? null,
+    refundIfCancelled: terms?.refund ?? 0,
+    paid: terms?.paid ?? 0,
+    locked: !!terms && terms.locked,
+    canChange: status === "CONFIRMED" && !!terms && terms.hoursToCheckIn >= CHANGE_MIN_HOURS && open?.status !== "PAYMENT_SUBMITTED",
+    change: open ? { ...changeDto(open), payTo: pay } : null,
+    lastChange: last && !open ? changeDto(last) : null,
+  };
 }

@@ -14,6 +14,7 @@ import * as notify from "./notify/templates";
 import { esc, dhakaDateTime, shortDate, longDate } from "./notify/format";
 import { looksLikeReservation, syncAll } from "./calendar/sync";
 import { claimReviewRequests } from "./reviews";
+import { expireChanges } from "./booking/changes";
 
 // Time-based checks. Each notice has a dedupe key naming its event,
 // so running these again never repeats a message. On Vercel Hobby
@@ -63,6 +64,7 @@ async function run() {
   // 1. Expire unpaid holds and unanswered requests (both flag the booking for a notice).
   await expireStaleHolds(db, null);
   await expireUnansweredRequests(db);
+  await expireChanges(db); // unpaid date-change holds free their dates
 
   // 2. Turn flagged bookings into notices (claiming the flag first).
   const due = await query<BookingRow>(`UPDATE bookings SET expiry_notice_due = false WHERE expiry_notice_due RETURNING ${BOOKING_COLS}`);

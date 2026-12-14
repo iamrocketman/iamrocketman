@@ -19,6 +19,13 @@ export async function findConflicts(propertyId: string, checkIn: string, checkOu
       WHERE e.property_id = $1 AND c.is_active
         AND e.start_date < $3 AND e.end_date > $2
      UNION ALL
+     -- New dates a guest is paying for (a date change waiting for payment or its check)
+     SELECT 'booking', c.id, c.new_check_in, c.new_check_out, 'Date change held for ' || b.reference
+       FROM booking_changes c JOIN bookings b ON b.id = c.booking_id
+      WHERE c.property_id = $1 AND (c.status = 'PAYMENT_SUBMITTED' OR (c.status = 'AWAITING_PAYMENT' AND c.expires_at > now()))
+        AND c.new_check_in < $3 AND c.new_check_out > $2
+        AND ($4::uuid IS NULL OR c.booking_id <> $4)
+     UNION ALL
      SELECT 'block', id, start_date, end_date, 'Manual block' || COALESCE(': ' || NULLIF(reason, ''), '')
        FROM blocked_dates
       WHERE property_id = $1 AND start_date < $3 AND end_date > $2

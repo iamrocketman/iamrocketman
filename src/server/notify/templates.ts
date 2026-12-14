@@ -633,3 +633,143 @@ export async function guestWelcome(to: string) {
     "Questions about a stay? Just reply to this email.",
   ));
 }
+
+// ---------------------------------------------------------------- guest cancellations, date changes, refunds
+
+const accountLink = (b: BookingRow) => `${site()}/account/bookings/${b.reference}`;
+
+async function hostNotice(key: string, kind: string, b: BookingRow, title: string, body: string, isAlert = false) {
+  const link = `${site()}/admin/bookings/${b.id}`;
+  await notifyHosts(
+    { key, kind, title, body, url: `/admin/bookings/${b.id}`, bookingId: b.id, isAlert },
+    {
+      subject: `${title} – ${b.reference}`,
+      html: `<p><b>${esc(title)}</b></p><p>${esc(body)}</p><p><a href="${esc(link)}">Open the booking</a></p>`,
+      text: `${title}\n\n${body}\n\nOpen the booking: ${link}`,
+    },
+  );
+}
+
+/** A guest cancelled a paid or confirmed booking from their account. */
+export async function guestCancelled(b: BookingRow, refund: number, percent: number) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const money = refund > 0
+    ? `Under our cancellation policy you get ${percent}% back: ${bdt(refund)}. We will send it by bKash, Nagad or Upay to the number you paid from, usually within 3 working days, and email you when it is sent.`
+    : "There was no payment to refund.";
+  await queue(
+    `guest_cancelled:${b.id}`, "guest_cancelled", b.guest_email, `Booking cancelled – ${b.reference}`,
+    guestEmail({
+      title: "Your booking is cancelled",
+      intro: `Dear ${firstName(b.guest_name)}, as you asked, your booking ${b.reference} at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}) is cancelled. ${money}`,
+      rows: [["Booking number", b.reference], ["Apartment", p.name], ["Refund", refund > 0 ? `${bdt(refund)} (${percent}%)` : "None"]],
+      buttons: [{ label: "View my booking", link: accountLink(b) }],
+      footer: "We hope to host you another time.",
+      c,
+    }),
+    c.email, b.id,
+  );
+  await hostNotice(`guest_cancelled_host:${b.id}`, "guest_cancelled_host", b, `Guest cancelled ${b.reference}`,
+    `${b.guest_name} cancelled ${p.name}, ${shortDate(b.check_in)} to ${shortDate(b.check_out)}. The dates are free again. ` +
+    (refund > 0 ? `Refund due: ${bdt(refund)} (${percent}%). Send it and press "Refund sent" on the booking.` : "No refund is due."), refund > 0);
+}
+
+type ChangeInfo = { id: string; checkIn: string; checkOut: string; oldCheckIn: string; oldCheckOut: string; difference: number; expiresAt: Date | null };
+type PlanInfo = { newTotal: number; refund: number; payNow: number; nights: number };
+
+/** The guest's new dates are in place (cheaper or same price at once, or after the host verified the difference). */
+export async function dateChanged(b: BookingRow, ch: ChangeInfo, x: PlanInfo) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const money = x.refund > 0
+    ? ` The new stay costs less, so we will refund ${bdt(x.refund)} to the number you paid from and email you when it is sent.`
+    : ch.difference > 0 ? ` Thank you, we received the ${bdt(ch.difference)} difference.` : "";
+  await queue(
+    `date_changed:${ch.id}`, "date_changed", b.guest_email, `New dates confirmed – ${b.reference}`,
+    guestEmail({
+      title: "Your new dates are confirmed",
+      intro: `Dear ${firstName(b.guest_name)}, your stay at ${p.name} has moved to ${longDate(ch.checkIn)} – ${longDate(ch.checkOut)}.${money}`,
+      rows: [
+        ["Booking number", b.reference], ["Apartment", p.name],
+        ["Check-in", `${longDate(ch.checkIn)}, from ${p.check_in_time}`], ["Check-out", `${longDate(ch.checkOut)}, by ${p.check_out_time}`],
+        ["Nights", String(x.nights)], ["New total", bdt(x.newTotal)],
+        ...(b.balance_amount > 0 ? [["To pay at check-in", bdt(b.balance_amount)] as [string, string]] : []),
+        ["Before", `${shortDate(ch.oldCheckIn)} – ${shortDate(ch.oldCheckOut)}`],
+      ],
+      buttons: [{ label: "View my booking", link: accountLink(b) }],
+      footer: "We will email you the check-in details 12 hours before your new check-in.",
+      c,
+    }),
+    c.email, b.id,
+  );
+  await hostNotice(`date_changed_host:${ch.id}`, "date_changed_host", b, `${b.reference} moved to new dates`,
+    `${b.guest_name} moved ${p.name} from ${shortDate(ch.oldCheckIn)}–${shortDate(ch.oldCheckOut)} to ${shortDate(ch.checkIn)}–${shortDate(ch.checkOut)}. ` +
+    (x.refund > 0 ? `Refund due: ${bdt(x.refund)}.` : ch.difference > 0 ? `Difference ${bdt(ch.difference)} received.` : "Same price."), x.refund > 0);
+}
+
+/** New dates cost more: they are held while the guest pays the difference. */
+export async function changeAwaitingPayment(b: BookingRow, ch: ChangeInfo) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `change_pay:${ch.id}`, "change_awaiting_payment", b.guest_email, `Pay ${bdt(ch.difference)} to confirm your new dates – ${b.reference}`,
+    guestEmail({
+      title: "Your new dates are held",
+      intro: `Dear ${firstName(b.guest_name)}, we are holding ${longDate(ch.checkIn)} – ${longDate(ch.checkOut)} at ${p.name} for you. The new stay costs ${bdt(ch.difference)} more. Please pay it by bKash, Nagad or Upay${ch.expiresAt ? ` before ${dhakaTime(ch.expiresAt)}` : ""} and enter the transaction ID on your booking page. Until we confirm, your current dates stay as they are.`,
+      rows: [["Booking number", b.reference], ["Amount to pay", bdt(ch.difference)], ["Current dates", `${shortDate(ch.oldCheckIn)} – ${shortDate(ch.oldCheckOut)}`]],
+      buttons: [{ label: "Pay and confirm", link: accountLink(b) }],
+      footer: "If you change your mind, you can withdraw the change on your booking page.",
+      c,
+    }),
+    c.email, b.id,
+  );
+}
+
+/** The guest reported paying the difference: the host checks the money arrived. */
+export async function changePaymentSubmitted(b: BookingRow, ch: ChangeInfo & { method: string | null; trxId: string | null; senderNumber: string | null }) {
+  await hostNotice(`change_paid:${ch.id}`, "change_payment_submitted", b, `Check payment for date change ${b.reference}`,
+    `${b.guest_name} sent ${bdt(ch.difference)} by ${ch.method ?? "?"} from ${ch.senderNumber ?? "?"} (TrxID ${ch.trxId ?? "?"}) to move to ${shortDate(ch.checkIn)}–${shortDate(ch.checkOut)}. ` +
+    "Check it arrived, then press Approve change on the booking.");
+}
+
+/** The host turned the change down (payment not received, or dates gone): old dates kept. */
+export async function changeRejected(b: BookingRow, ch: ChangeInfo) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  await queue(
+    `change_rejected:${ch.id}`, "change_rejected", b.guest_email, `Date change not made – ${b.reference}`,
+    guestEmail({
+      title: "We could not change your dates",
+      intro: `Dear ${firstName(b.guest_name)}, we could not move your stay at ${p.name} to ${longDate(ch.checkIn)} – ${longDate(ch.checkOut)}. Your booking stays on ${longDate(b.check_in)} – ${longDate(b.check_out)}. If you sent money for the change, we will return it; please contact us if you have questions.`,
+      rows: [["Booking number", b.reference], ["Your dates", `${shortDate(b.check_in)} – ${shortDate(b.check_out)}`]],
+      buttons: [{ label: "View my booking", link: accountLink(b) }],
+      footer: "",
+      c,
+    }),
+    c.email, b.id,
+  );
+}
+
+/** The host sent the refund. */
+export async function refundSentEmail(b: BookingRow, amount: number, method: string) {
+  const p = await propInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const how = ({ BKASH: "bKash", NAGAD: "Nagad", UPAY: "Upay", CASH: "cash", BANK_TRANSFER: "bank transfer" } as Record<string, string>)[method] ?? method;
+  await queue(
+    `refund_sent:${b.id}:${b.refund_sent_at ? Math.floor(b.refund_sent_at.getTime() / 1000) : 0}`, "refund_sent", b.guest_email, `Refund sent – ${b.reference}`,
+    guestEmail({
+      title: "Your refund is on its way",
+      intro: `Dear ${firstName(b.guest_name)}, we have sent your refund of ${bdt(amount)} for booking ${b.reference} at ${p.name} by ${how}.${b.refund_note ? ` Note: ${b.refund_note}` : ""}`,
+      rows: [["Booking number", b.reference], ["Refund", bdt(amount)], ["Sent by", how]],
+      buttons: [{ label: "View my booking", link: accountLink(b) }],
+      footer: "If it has not arrived within a day, please contact us.",
+      c,
+    }),
+    c.email, b.id,
+  );
+}
