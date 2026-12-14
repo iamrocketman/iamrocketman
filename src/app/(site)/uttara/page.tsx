@@ -176,7 +176,7 @@ export default async function UttaraGuidePage() {
               Explore the stays <ArrowRight className="size-4" aria-hidden />
             </Link>
             {wa && (
-              <a href={wa} target="_blank" rel="noopener noreferrer" className="btn liquid-glass text-white">
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="btn glass-dark">
                 <MessageCircle className="size-4" aria-hidden /> Ask us on WhatsApp
               </a>
             )}
@@ -363,7 +363,7 @@ export default async function UttaraGuidePage() {
                 <span className="accent block font-normal text-white/85">in Uttara.</span>
               </h2>
             </div>
-            <Link href="/properties" className="btn liquid-glass text-white">
+            <Link href="/properties" className="btn glass-dark">
               All apartments <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
