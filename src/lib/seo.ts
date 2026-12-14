@@ -174,19 +174,24 @@ export function apartmentJsonLd(p: PropertyDetail): JsonLd {
   const url = absoluteUrl(`/properties/${p.slug}`);
   const images = p.images.map((i) => new URL(i.url, `${SITE_URL}/`).toString()).slice(0, 8);
   const amenities = p.amenities.map((a) => ({ "@type": "LocationFeatureSpecification", name: a.name, value: true }));
-  const occupancy = { "@type": "QuantitativeValue", maxValue: p.maxGuests };
+  // Google's vacation-rental rules need the guest count as `value` (maxValue alone is "missing value").
+  const occupancy = { "@type": "QuantitativeValue", value: p.maxGuests, maxValue: p.maxGuests };
+  // ISO 8601 times in Dhaka (UTC+6), as Google expects.
+  const time = (t: string) => (/^\d{2}:\d{2}$/.test(t) ? `${t}:00+06:00` : t);
   const floorSize = p.sizeSqft ? { "@type": "QuantitativeValue", value: p.sizeSqft, unitCode: "FTK" } : undefined;
   const rating = propertyRating(p.reviews);
   const price = Number(p.nightlyPrice);
   return {
     "@type": ["Apartment", "VacationRental"],
     "@id": `${url}#apartment`,
+    additionalType: "Apartment",
     name: p.name,
     description: clamp(p.summary || p.description || `Furnished apartment in ${p.area}, ${p.city}.`, 500),
     url,
     identifier: p.id,
     ...(images.length ? { image: images } : {}),
-    address: postalAddress(p.area, p.city),
+    // Area only: the street address is shared after a booking is confirmed (Uttara is postcode 1230).
+    address: { ...postalAddress(p.area, p.city), ...(/uttara/i.test(p.area) ? { postalCode: "1230" } : {}) },
     ...(p.latitude != null && p.longitude != null
       ? { geo: { "@type": "GeoCoordinates", latitude: p.latitude, longitude: p.longitude } }
       : {}),
@@ -197,15 +202,17 @@ export function apartmentJsonLd(p: PropertyDetail): JsonLd {
     occupancy,
     containsPlace: {
       "@type": "Accommodation",
+      additionalType: "EntirePlace",
       occupancy,
+      ...(p.beds > 0 ? { bed: { "@type": "BedDetails", numberOfBeds: p.beds } } : {}),
       numberOfBedrooms: p.bedrooms,
       numberOfBathroomsTotal: p.bathrooms,
       ...(floorSize ? { floorSize } : {}),
       amenityFeature: amenities,
     },
-    amenityFeature: amenities,
-    checkinTime: p.checkInTime,
-    checkoutTime: p.checkOutTime,
+    checkinTime: time(p.checkInTime),
+    checkoutTime: time(p.checkOutTime),
+    knowsLanguage: ["en", "bn"],
     priceRange: `${formatBDT(price)} per night`,
     offers: {
       "@type": "Offer",

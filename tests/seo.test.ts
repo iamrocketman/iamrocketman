@@ -127,6 +127,12 @@ describe("seo helpers", () => {
     expect(ld["@type"]).toEqual(["Apartment", "VacationRental"]);
     expect(ld.name).toBe(property.name);
     expect(ld.occupancy).toMatchObject({ maxValue: 6 });
+    // Google's vacation-rental requirements: the guest count as `value`, amenities once (inside containsPlace)
+    const place = ld.containsPlace as Record<string, unknown>;
+    expect(place.occupancy).toMatchObject({ value: 6 });
+    expect(place.additionalType).toBe("EntirePlace");
+    expect(ld).not.toHaveProperty("amenityFeature");
+    expect(ld.checkinTime).toMatch(/^\d{2}:\d{2}:00\+06:00$/);
     expect((ld.offers as Record<string, unknown>).price).toBe(5500);
     expect((ld.offers as Record<string, unknown>).priceCurrency).toBe("BDT");
     expect(ld.aggregateRating).toMatchObject({ ratingValue: 5, reviewCount: 1 });
