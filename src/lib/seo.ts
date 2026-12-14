@@ -8,7 +8,11 @@ import type { PropertyDetail, PublicProperty, PublicSettings, ReviewDto } from "
 import { formatBDT } from "./pricing";
 
 /** The public origin, without a trailing slash. `www` redirects to the bare domain. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+// The bare domain is the main address (www redirects to it), so a leftover `www.` in the
+// environment is dropped: canonical tags and the sitemap must never point at a redirect.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000")
+  .replace(/\/+$/, "")
+  .replace("://www.lakeviewstay.space", "://lakeviewstay.space");
 
 export const absoluteUrl = (path = "/") => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 

@@ -7,12 +7,14 @@ function env(name: string): string | undefined {
 }
 
 const siteUrl = env("SITE_URL") ?? env("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000";
-const siteOrigin = siteUrl.replace(/\/+$/, "");
+const rawOrigin = siteUrl.replace(/\/+$/, "");
+// The bare domain is the main address and www only redirects to it: links in emails use the bare one.
+const siteOrigin = rawOrigin.replace("://www.lakeviewstay.space", "://lakeviewstay.space");
 const allowed = (env("ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((o) => o.trim().replace(/\/+$/, ""))
   .filter(Boolean);
-if (!allowed.includes(siteOrigin)) allowed.push(siteOrigin);
+for (const o of [siteOrigin, rawOrigin]) if (!allowed.includes(o)) allowed.push(o);
 // Vercel preview/production URLs of this deployment are first-party too.
 for (const host of [env("VERCEL_URL"), env("VERCEL_BRANCH_URL"), env("VERCEL_PROJECT_PRODUCTION_URL")]) {
   if (host && !allowed.includes(`https://${host}`)) allowed.push(`https://${host}`);
