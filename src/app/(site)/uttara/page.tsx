@@ -144,16 +144,18 @@ export default async function UttaraGuidePage() {
     ],
   };
 
-  const cover = live.find((p) => p.images[0])?.images[0];
-
   return (
     <div>
       {/* Hero: a big rounded photo panel */}
       <section className="relative isolate mx-3 mt-3 flex min-h-[78vh] items-end overflow-hidden rounded-[2.5rem] bg-charcoal text-white sm:mx-5">
-        {cover && (
-          <PropertyPhoto src={cover.url} alt={cover.alt || "An apartment in Uttara, Dhaka"} sizes="100vw" priority className="-z-10 opacity-80" />
-        )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-charcoal via-charcoal/55 to-charcoal/20" aria-hidden />
+        <PropertyPhoto
+          src="/guide/uttara-lake.webp"
+          alt="Uttara's lake under a blue sky, with apartment blocks and clouds reflected in the water"
+          sizes="100vw"
+          priority
+          className="-z-10 object-[center_55%]"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-charcoal/90 via-charcoal/35 to-transparent" aria-hidden />
         <div className="container-page pb-16 pt-24 md:pb-24">
           <nav aria-label="Breadcrumb" className="text-sm text-white/60">
             <ol className="flex flex-wrap items-center gap-1.5">
