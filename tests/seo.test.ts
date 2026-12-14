@@ -158,3 +158,13 @@ describe("seo helpers", () => {
     expect(page.about).toEqual({ "@id": expect.stringMatching(/#business$/) });
   });
 });
+
+describe("image loader", () => {
+  it("asks our own image route for each width and leaves other URLs alone", async () => {
+    const load = (await import("@/lib/image-loader")).default;
+    expect(load({ src: "/api/images/abc", width: 640 })).toBe("/api/images/abc?w=640");
+    expect(load({ src: "/brand/logo.svg", width: 128 })).toBe("/brand/logo.svg?w=128");
+    expect(load({ src: "data:image/png;base64,xx", width: 64 })).toBe("data:image/png;base64,xx");
+    expect(load({ src: "https://example.com/a.jpg", width: 64 })).toBe("https://example.com/a.jpg");
+  });
+});

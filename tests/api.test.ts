@@ -109,6 +109,21 @@ describe("HTTP surface", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(Buffer.from(await res.arrayBuffer()).equals(PNG)).toBe(true);
+    // Resized copies (our own, not Vercel's paid optimizer): WebP, width rounded up to a known size, never enlarged.
+    const sharp = (await import("sharp")).default;
+    const jpg = await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#b51f26" } }).jpeg().toBuffer();
+    const up = (await call("POST", `/api/admin/properties/${p}/images`, photoForm([["room.jpg", jpg]]), cookie)).json()[0];
+    const get = (w: string) => import("@/app/api/images/[id]/route").then((m) => m.GET(new Request(`http://localhost:3000${up.url}?w=${w}`), { params: Promise.resolve({ id: up.id }) }));
+    const meta = async (r: Response) => sharp(Buffer.from(await r.arrayBuffer())).metadata();
+    let small = await get("600");
+    expect([small.headers.get("content-type"), small.headers.get("cache-control")]).toEqual(["image/webp", "public, max-age=31536000, s-maxage=31536000, immutable"]);
+    expect((await meta(small)).width).toBe(640);
+    small = await get("3840");
+    expect((await meta(small)).width).toBe(1200);
+    // A file sharp cannot read is sent as it is, not as a broken picture.
+    expect((await get("64")).status).toBe(200);
+    const bad = await (await import("@/app/api/images/[id]/route")).GET(new Request(`http://localhost:3000${r.json()[0].url}?w=64`), { params: Promise.resolve({ id: r.json()[0].id }) });
+    expect([bad.status, bad.headers.get("content-type")]).toEqual([200, "image/png"]);
   });
 
   it("calendar URLs are validated and masked", async () => {

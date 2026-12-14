@@ -14,9 +14,10 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   images: {
-    formats: ["image/avif", "image/webp"],
-    // Property photos are served from the database by /api/images/{id}.
-    localPatterns: [{ pathname: "/api/images/**" }, { pathname: "/brand/**" }],
+    // Photos are resized by our own /api/images/{id}?w=... (see src/lib/image-loader.ts),
+    // not by Vercel Image Optimization: its free quota ran out and new sizes failed with 402.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
   },
   async headers() {
     return [
