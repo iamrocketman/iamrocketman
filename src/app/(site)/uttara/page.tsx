@@ -149,11 +149,11 @@ export default async function UttaraGuidePage() {
       {/* Hero: a big rounded photo panel */}
       <section className="relative isolate mx-3 mt-3 flex min-h-[78vh] items-end overflow-hidden rounded-[2.5rem] bg-charcoal text-white sm:mx-5">
         <PropertyPhoto
-          src="/guide/uttara-lake.webp"
-          alt="Uttara's lake under a blue sky, with apartment blocks and clouds reflected in the water"
+          src="/guide/uttara-street.webp"
+          alt="Uttara's main road at dusk beside the BNS Center, with buses, a CNG and the footbridge under a sunset sky"
           sizes="100vw"
           priority
-          className="-z-10 object-[center_55%]"
+          className="-z-10 object-[center_60%]"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-charcoal/90 via-charcoal/35 to-transparent" aria-hidden />
         <div className="container-page pb-16 pt-24 md:pb-24">
