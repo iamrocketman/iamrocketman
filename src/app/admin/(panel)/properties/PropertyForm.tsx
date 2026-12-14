@@ -50,6 +50,7 @@ export function PropertyForm({ initial, amenityIds, onSaved }: { initial?: Row; 
       nightlyPrice: n("nightlyPrice"), cleaningFee: n("cleaningFee"), minNights: n("minNights"), maxNights: n("maxNights"),
       checkInTime: s("checkInTime"), checkOutTime: s("checkOutTime"), houseRules: s("houseRules").split("\n").map((r) => r.trim()).filter(Boolean),
       sortOrder: n("sortOrder"), amenityIds: f.getAll("amenity").map(String),
+      updatedAt: (initial as { updatedAt?: string } | undefined)?.updatedAt ?? null,
       unitDetails: s("unitDetails"), accessInstructions: s("accessInstructions"), wifiName: s("wifiName"), wifiPassword: s("wifiPassword"), mapsUrl: s("mapsUrl"),
     };
     const r = await act.run("save", () =>

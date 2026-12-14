@@ -22,8 +22,8 @@ export const exportUrl = (token: string) => `${config.publicApiUrl.replace(/\/+$
 
 export async function loadAdminProperty(id: string) {
   const extra = (await arrivalReady()) ? `, ${ARRIVAL_COLS}` : "";
-  const p = await queryOne<PropertyRow & ArrivalRow & { ical_export_token: string }>(
-    `SELECT ${PROPERTY_COLS}${extra}, ical_export_token FROM properties WHERE id = $1`, [id]);
+  const p = await queryOne<PropertyRow & ArrivalRow & { ical_export_token: string; updated_at: Date }>(
+    `SELECT ${PROPERTY_COLS}${extra}, ical_export_token, updated_at FROM properties WHERE id = $1`, [id]);
   if (!p) throw ApiError.notFound("Property");
   const { ical_export_token, ...row } = { ...NO_ARRIVAL, ...p };
   const { images, amenities } = await loadMedia([id]);
@@ -40,6 +40,8 @@ export type CleanProperty = {
   minNights: number; maxNights: number; checkInTime: string; checkOutTime: string; rules: string[]; sortOrder: number; amenityIds: string[] | null;
   /** Private arrival details; null = not sent, keep what is stored. */
   arrival: Arrival | null;
+  /** The version the editor loaded (its updatedAt); a save from an older copy is refused. Null = not checked. */
+  loadedAt: string | null;
 };
 
 export type Arrival = { unitDetails: string; accessInstructions: string; wifiName: string; wifiPassword: string; mapsUrl: string };
@@ -119,6 +121,7 @@ export function validateProperty(raw: unknown): CleanProperty {
   e.finish();
   return {
     ...out, ...c, status, isPlaceholder, isFeatured, latitude, longitude, sizeSqft, checkInTime, checkOutTime, rules, amenityIds, arrival,
+    loadedAt: typeof b.updatedAt === "string" && !Number.isNaN(Date.parse(b.updatedAt)) ? b.updatedAt : null,
     bedrooms: nums.bedrooms, beds: nums.beds, bathrooms: nums.bathrooms, maxGuests: nums.maxGuests, nightlyPrice: nums.nightlyPrice,
     cleaningFee: nums.cleaningFee, minNights: nums.minNights, maxNights: nums.maxNights, sortOrder: nums.sortOrder,
   };

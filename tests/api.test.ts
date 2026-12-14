@@ -235,6 +235,14 @@ describe("roles and the full admin surface", () => {
     expect((await send("PUT", `/api/admin/properties/${np.id}`, { ...body, ...arrival }, 200)).wifiPassword).toBe("secret99");
     expect((await send("PUT", `/api/admin/properties/${np.id}`, body, 200)).accessInstructions).toBe(arrival.accessInstructions);
     await send("PUT", `/api/admin/properties/${np.id}`, { ...body, ...arrival, mapsUrl: "javascript:alert(1)" }, 422);
+    // a save from an editor opened before a newer save is refused (an old tab can't undo changes)
+    const opened = (await get(`/api/admin/properties/${np.id}`)).updatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    await send("PUT", `/api/admin/properties/${np.id}`, { ...body, isPlaceholder: false, updatedAt: opened }, 200);
+    await send("PUT", `/api/admin/properties/${np.id}`, { ...body, isPlaceholder: true, updatedAt: opened }, 409);
+    const fresh = await get(`/api/admin/properties/${np.id}`);
+    expect(fresh.isPlaceholder).toBe(false);
+    await send("PUT", `/api/admin/properties/${np.id}`, { ...body, updatedAt: fresh.updatedAt }, 200);
     const before = (await get(`/api/admin/properties/${np.id}`)).icalExportUrl;
     const after = (await send("POST", `/api/admin/properties/${np.id}/ical-token`, {}, 200)).icalExportUrl;
     expect(after).not.toBe(before);
