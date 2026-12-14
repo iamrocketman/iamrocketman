@@ -3455,7 +3455,12 @@
               "images",
               "amenities",
               "calendars",
-              "icalExportUrl"
+              "icalExportUrl",
+              "unitDetails",
+              "accessInstructions",
+              "wifiName",
+              "wifiPassword",
+              "mapsUrl"
             ],
             "properties": {
               "amenities": {
@@ -3479,6 +3484,26 @@
                 "items": {
                   "$ref": "#/components/schemas/ImageDto"
                 }
+              },
+              "unitDetails": {
+                "type": "string",
+                "description": "Private: flat, floor and lift (sent to confirmed guests 12 hours before check-in)"
+              },
+              "accessInstructions": {
+                "type": "string",
+                "description": "Private: door lock code or where to collect the keys"
+              },
+              "wifiName": {
+                "type": "string",
+                "description": "Private: Wi-Fi network name"
+              },
+              "wifiPassword": {
+                "type": "string",
+                "description": "Private: Wi-Fi password"
+              },
+              "mapsUrl": {
+                "type": "string",
+                "description": "Private: Google Maps link for the exact building"
               }
             }
           }

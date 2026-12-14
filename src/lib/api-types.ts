@@ -1362,6 +1362,16 @@ export interface components {
             /** @description Public URL to paste into Airbnb → Availability → Import calendar */
             icalExportUrl: string;
             images: components["schemas"]["ImageDto"][];
+            /** @description Private: flat, floor and lift (sent to confirmed guests 12 hours before check-in) */
+            unitDetails: string;
+            /** @description Private: door lock code or where to collect the keys */
+            accessInstructions: string;
+            /** @description Private: Wi-Fi network name */
+            wifiName: string;
+            /** @description Private: Wi-Fi password */
+            wifiPassword: string;
+            /** @description Private: Google Maps link for the exact building */
+            mapsUrl: string;
         };
         AdminPropertyListItem: {
             /** Format: int64 */

@@ -21,6 +21,32 @@ import { claimReviewRequests } from "./reviews";
 // daily cron.
 
 export const HOST_REMINDERS_H = [2, 12];
+/** Guest stay emails: hours before check-in, before check-out, and after check-out. */
+export const ARRIVAL_EMAIL_H = 12;
+export const CHECKOUT_EMAIL_H = 12; // the review request goes REVIEW_EMAIL_H (2) hours after check-out, see reviews.ts
+
+/** The moment a stay starts or ends, as a timestamptz (date + the apartment's time, in its time zone). */
+const CHECK_IN_AT = "((b.check_in + p.check_in_time::time) AT TIME ZONE p.timezone)";
+const CHECK_OUT_AT = "((b.check_out + p.check_out_time::time) AT TIME ZONE p.timezone)";
+
+/**
+ * Confirmed stays whose arrival ("checkin") or check-out reminder ("checkout") email is due and not yet queued.
+ * The check-out reminder waits until the guest has arrived and the arrival email is at least an hour old,
+ * so a booking confirmed at the last minute never gets both at once, or in the wrong order.
+ */
+async function stayEmailsDue(kind: "checkin" | "checkout"): Promise<BookingRow[]> {
+  const cond = kind === "checkin"
+    ? `now() >= ${CHECK_IN_AT} - make_interval(hours => ${ARRIVAL_EMAIL_H}) AND now() < ${CHECK_OUT_AT}
+       AND NOT EXISTS (SELECT 1 FROM notification_outbox o WHERE o.dedupe_key = 'checkin:' || b.id || ':' || b.check_in::text)`
+    : `now() >= ${CHECK_OUT_AT} - make_interval(hours => ${CHECKOUT_EMAIL_H}) AND now() >= ${CHECK_IN_AT} AND now() < ${CHECK_OUT_AT}
+       AND NOT EXISTS (SELECT 1 FROM notification_outbox o WHERE o.dedupe_key = 'checkout:' || b.id || ':' || b.check_out::text)
+       AND NOT EXISTS (SELECT 1 FROM notification_outbox o WHERE o.dedupe_key LIKE 'checkin:' || b.id || ':%' AND o.created_at > now() - interval '1 hour')`;
+  return query<BookingRow>(
+    `SELECT ${BOOKING_COLS} FROM bookings WHERE id IN (
+       SELECT b.id FROM bookings b JOIN properties p ON p.id = b.property_id
+        WHERE b.status = 'CONFIRMED' AND b.check_out >= (now() AT TIME ZONE 'Asia/Dhaka')::date - 1 AND ${cond}
+        LIMIT 50)`);
+}
 export const PAY_REMINDER_H = 2;
 
 export async function tick() {
@@ -100,16 +126,15 @@ async function run() {
     });
   }
 
-  // 6. Arrival details the day before check-in (or on the day, if confirmed late). Once per booking: the outbox key dedupes.
-  const arriving = await query<BookingRow>(
-    `SELECT ${BOOKING_COLS} FROM bookings WHERE status = 'CONFIRMED'
-        AND check_in BETWEEN (now() AT TIME ZONE 'Asia/Dhaka')::date AND (now() AT TIME ZONE 'Asia/Dhaka')::date + 1`);
-  for (const b of arriving) await notify.checkInDetails(b);
-
-  // 7. Ask guests for a review the day after checkout (each booking once).
+  // 6-8. The guest's stay emails, timed from the apartment's check-in and check-out times (Dhaka):
+  //   arrival details 12 hours before check-in (at once if confirmed later), a check-out reminder
+  //   12 hours before check-out, and the review request 2 hours after check-out. Each goes once
+  //   (outbox dedupe key), and they never overtake each other: see `stayEmailsDue`.
+  for (const b of await stayEmailsDue("checkin")) await notify.checkInDetails(b);
+  for (const b of await stayEmailsDue("checkout")) await notify.checkOutReminder(b);
   for (const { booking, token } of await claimReviewRequests()) await notify.reviewRequested(booking, token);
 
-  // 8. Calendars that have not synced successfully for 3 hours (one alert per calendar per day).
+  // 9. Calendars that have not synced successfully for 3 hours (one alert per calendar per day).
   const failing = await query<{ id: string; cal: string; prop: string; last_success_at: Date | null }>(
     `SELECT c.id, c.name AS cal, p.name AS prop, c.last_success_at FROM external_calendars c JOIN properties p ON p.id = c.property_id
       WHERE c.is_active AND p.status = 'ACTIVE' AND c.last_error IS NOT NULL

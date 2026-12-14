@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { ApiError, toApiError } from "./errors";
 import { csrfCheck } from "./security";
+import { catalogChanged } from "./cache";
 
 type Ctx<P> = { params: Promise<P> };
 
@@ -16,6 +17,8 @@ export function route<P = Record<string, never>>(fn: (req: Request, params: P) =
       csrfCheck(req);
       const out = await fn(req, await ctx.params);
       res = out instanceof Response ? out : Response.json(out ?? null);
+      // An admin change (apartment, photos, reviews, settings...) may touch what the public pages show.
+      if (req.method !== "GET" && res.ok && new URL(req.url).pathname.startsWith("/api/admin/")) catalogChanged();
     } catch (e) {
       const err = toApiError(e);
       res = Response.json(err.body(), { status: err.status });

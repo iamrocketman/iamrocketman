@@ -6,6 +6,8 @@ import type { BookingRow } from "../booking/model";
 import { bdt, dhakaTime, esc, longDate, shortDate } from "./format";
 import { deliver, enqueueEmail, notifyHosts } from "./outbox";
 import { deliverEmail } from "./mailer";
+import { whatsappLink } from "@/lib/whatsapp";
+import { ARRIVAL_COLS, arrivalReady, NO_ARRIVAL } from "../properties";
 
 // Booking and account emails. Wording kept identical. No emojis.
 
@@ -42,11 +44,11 @@ function layoutWithButton(title: string, intro: string, button: string, link: st
   return [html, `${title}\n\n${intro}\n\n${button}: ${link}\n\n${footer}`];
 }
 
-type Contact = { phone: string; email: string; notification_email: string };
+type Contact = { phone: string; whatsapp: string; email: string; notification_email: string };
 async function contact(): Promise<Contact> {
   return (
-    (await queryOne<Contact>("SELECT phone, email, notification_email FROM site_settings WHERE id = 1").catch(() => null)) ?? {
-      phone: "", email: "", notification_email: "",
+    (await queryOne<Contact>("SELECT phone, whatsapp, email, notification_email FROM site_settings WHERE id = 1").catch(() => null)) ?? {
+      phone: "", whatsapp: "", email: "", notification_email: "",
     }
   );
 }
@@ -339,7 +341,7 @@ export async function bookingConfirmed(b: BookingRow) {
     .join("");
   const h2 = (t: string) => `<h2 style="font-size:15px;color:#202020;margin:24px 0 4px">${esc(t)}</h2>`;
   const steps = [
-    `We will email you again the day before check-in with arrival tips and a reminder.`,
+    `12 hours before check-in we will email you how to get in, the Wi-Fi details and the map link.`,
     due > 0 ? `Please have ${bdt(due)} ready at check-in (cash, bKash, Nagad or Upay).` : `Your stay is fully paid, so there is nothing to pay on arrival.`,
     `Bring the photo ID you shared when booking. We check it at the door.`,
     `Need to change something? Reply to this email or contact us with your booking number.`,
@@ -472,19 +474,22 @@ export async function guestAlreadyRegistered(to: string) {
 
 export const reviewLink = (b: BookingRow, token: string) => `${site()}/review/${b.reference}?t=${token}`;
 
-/** A day after checkout: ask the guest how the stay was. */
+/** Two hours after checkout: ask the guest how the stay was. The link belongs to this booking, so the review is filed under this apartment. */
 export async function reviewRequested(b: BookingRow, token: string) {
   const p = await propInfo(b);
   if (!p) return;
   const c = await contact();
+  const wa = whatsappLink(c.whatsapp || c.phone, `Hi, about my stay at ${p.name} (booking ${b.reference})`);
   await queue(
     `review_request:${b.id}`, "review_request", b.guest_email, `How was your stay at ${p.name}?`,
-    layoutWithButton(
-      "How was your stay?",
-      `Dear guest, thank you for staying at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}). We would love to hear how it went. It takes a minute: choose a star rating and write a few words. With your permission we may show it on our website.`,
-      "Write a review", reviewLink(b, token),
-      `This link is just for your booking ${b.reference}.${phoneSuffix(c, (x) => ` Anything we should fix? Call or WhatsApp ${x}.`)}`,
-    ),
+    guestEmail({
+      title: `How was your stay at ${p.name}?`,
+      intro: `Dear ${firstName(b.guest_name)}, thank you for staying at ${p.name} (${longDate(b.check_in)} to ${longDate(b.check_out)}). We hope you had a comfortable stay. Would you tell us how it went? It takes a minute: choose a star rating and write a few words. With your permission we may show it on our website.`,
+      rows: [],
+      buttons: [{ label: `Review ${p.name}`, link: reviewLink(b, token) }, ...(wa ? [{ label: "Something to tell us? WhatsApp", link: wa, alt: true }] : [])],
+      footer: `This review link is just for your stay at ${p.name} (booking ${b.reference}).`,
+      c,
+    }),
     c.email, b.id,
   );
 }
@@ -504,38 +509,117 @@ export async function reviewSubmitted(bookingId: string, reference: string, prop
   );
 }
 
-type Arrival = PropInfo & { address_line: string; area: string; city: string; latitude: number | null; longitude: number | null; house_rules: string[] };
-
-/** The day before check-in (or straight away if confirmed later): address, times and how to reach us. */
-export async function checkInDetails(b: BookingRow) {
+type Arrival = PropInfo & {
+  slug: string; address_line: string; area: string; city: string; latitude: number | null; longitude: number | null; house_rules: string[];
+  unit_details: string; access_instructions: string; wifi_name: string; wifi_password: string; maps_url: string;
+};
+async function arrivalInfo(b: BookingRow): Promise<Arrival | null> {
+  const extra = (await arrivalReady().catch(() => false)) ? `, ${ARRIVAL_COLS}` : "";
   const p = await queryOne<Arrival>(
-    "SELECT name, check_in_time, check_out_time, address_line, area, city, latitude, longitude, house_rules FROM properties WHERE id = $1",
+    `SELECT name, slug, check_in_time, check_out_time, address_line, area, city, latitude, longitude, house_rules${extra} FROM properties WHERE id = $1`,
     [b.property_id]).catch(() => null);
+  return p && { ...NO_ARRIVAL, ...p };
+}
+const fullAddress = (p: Arrival) => [p.address_line, p.area, p.city].filter((x) => x && x.trim()).join(", ");
+const mapLink = (p: Arrival) =>
+  p.maps_url ||
+  (p.latitude !== null && p.longitude !== null
+    ? `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress(p) || p.name)}`);
+
+type Btn = { label: string; link: string; alt?: boolean };
+
+/** The guest-stay emails (arrival, checkout, review): rows, one or more buttons, and the WhatsApp line. */
+function guestEmail(o: { title: string; intro: string; rows: Rows; list?: [string, string[]]; buttons: Btn[]; footer: string; c: Contact }): [string, string] {
+  const wa = whatsappLink(o.c.whatsapp || o.c.phone);
+  const phone = o.c.phone || o.c.whatsapp;
+  const help = phone ? `Need anything? Call or WhatsApp us on ${phone}${wa ? ` (${wa.replace(/\?text=$/, "")})` : ""}.` : "";
+  const td = o.rows
+    .map(([k, v]) => `<tr><td style="padding:7px 16px 7px 0;color:#777;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:7px 0;color:#202020;font-weight:600;white-space:pre-line">${esc(v)}</td></tr>`)
+    .join("");
+  const btn = (b: Btn) => b.alt
+    ? `<a href="${esc(b.link)}" style="display:inline-block;margin:4px 8px 4px 0;background:#fff;color:#1F7A4D;border:2px solid #1F7A4D;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${esc(b.label)}</a>`
+    : `<a href="${esc(b.link)}" style="display:inline-block;margin:4px 8px 4px 0;background:#B51F26;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${esc(b.label)}</a>`;
+  const list = o.list && o.list[1].length
+    ? `<h2 style="font-size:15px;color:#202020;margin:22px 0 4px">${esc(o.list[0])}</h2><ul style="color:#444;font-size:14px;line-height:1.6;padding-left:20px;margin:6px 0">${o.list[1].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+    : "";
+  const html =
+    `<div style="font-family:Montserrat,Arial,sans-serif;background:#F8F4EC;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:28px">` +
+    `<div style="font-size:22px;font-weight:800;color:#202020">Lakeview <span style="color:#B51F26">Stay</span></div>` +
+    `<h1 style="font-size:21px;color:#202020;margin:20px 0 8px">${esc(o.title)}</h1><p style="color:#444;line-height:1.6;margin:0">${esc(o.intro)}</p>` +
+    (td ? `<table style="font-size:14px;margin:16px 0">${td}</table>` : "") +
+    `<p style="margin:18px 0">${o.buttons.map(btn).join("")}</p>` + list +
+    (help ? `<p style="color:#444;font-size:14px;line-height:1.6;margin-top:20px">${esc(help)}</p>` : "") +
+    `<p style="color:#777;font-size:13px;line-height:1.6">${esc(o.footer)}</p>` +
+    `<p style="color:#444;font-size:14px;margin-top:18px">Warm regards,<br><b>The Lakeview Stay team</b></p></div></div>`;
+  const text = [
+    o.title, "", o.intro, "",
+    ...o.rows.map(([k, v]) => `${k}: ${v}`),
+    ...(o.rows.length ? [""] : []),
+    ...o.buttons.map((b) => `${b.label}: ${b.link}`), "",
+    ...(o.list && o.list[1].length ? [o.list[0], ...o.list[1].map((x) => `- ${x}`), ""] : []),
+    ...(help ? [help, ""] : []),
+    o.footer, "", "Warm regards,", "The Lakeview Stay team",
+  ].join("\n");
+  return [html, text];
+}
+
+/** 12 hours before check-in (or straight away if confirmed later): address, how to get in, Wi-Fi and the map link. */
+export async function checkInDetails(b: BookingRow) {
+  const p = await arrivalInfo(b);
   if (!p) return;
   const c = await contact();
-  const address = [p.address_line, p.area, p.city].filter((x) => x && x.trim()).join(", ");
   const r: Rows = [
-    ["Reference", b.reference],
+    ["Booking number", b.reference],
     ["Apartment", p.name],
-    ["Address", address || "We will send it on WhatsApp"],
-    ["Check-in", `${longDate(b.check_in)} from ${p.check_in_time}`],
-    ["Check-out", `${longDate(b.check_out)} by ${p.check_out_time}`],
-    ["Guests", String(b.guests)],
+    ["Address", fullAddress(p) || "We will send it on WhatsApp"],
   ];
-  if (b.balance_amount > 0) r.push(["Balance to pay at check-in", bdt(b.balance_amount)]);
-  if (c.phone) r.push(["Call or WhatsApp us", c.phone]);
-  const map = p.latitude !== null && p.longitude !== null
-    ? `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || p.name)}`;
-  const rules = p.house_rules.filter((x) => x.trim()).slice(0, 8);
+  if (p.unit_details) r.push(["Flat", p.unit_details]);
+  if (p.access_instructions) r.push(["Getting in", p.access_instructions]);
+  if (p.wifi_name) r.push(["Wi-Fi name", p.wifi_name]);
+  if (p.wifi_password) r.push(["Wi-Fi password", p.wifi_password]);
+  r.push(["Check-in", `${longDate(b.check_in)}, from ${p.check_in_time}`], ["Check-out", `${longDate(b.check_out)}, by ${p.check_out_time}`]);
+  if (b.balance_amount > 0) r.push(["To pay at check-in", bdt(b.balance_amount)]);
+  const wa = whatsappLink(c.whatsapp || c.phone, `Hi, I am on my way to ${p.name} (booking ${b.reference})`);
   await queue(
-    `checkin:${b.id}:${b.check_in}`, "check_in", b.guest_email, `Your check-in at ${p.name} – ${shortDate(b.check_in)}`,
-    layoutRowsButton(
-      "Welcome! Here is everything for your arrival",
-      `Dear guest, we are getting ${p.name} ready for you. Please message us when you are on your way, so someone is there to welcome you and hand over the keys. Bring the ID you shared when booking.`,
-      r, "Open in Google Maps", map,
-      `${rules.length ? `House rules: ${rules.join("; ")}. ` : ""}Have a lovely stay.`,
-    ),
+    `checkin:${b.id}:${b.check_in}`, "check_in", b.guest_email, `Check-in details for ${p.name} – ${shortDate(b.check_in)}`,
+    guestEmail({
+      title: "Apartment address & check-in details",
+      intro: `Dear ${firstName(b.guest_name)}, your stay at ${p.name} starts ${longDate(b.check_in)} from ${p.check_in_time}. Here is everything you need to find the apartment and get in. Please keep this email private.`,
+      rows: r,
+      buttons: [{ label: "Open in Google Maps", link: mapLink(p) }, ...(wa ? [{ label: "WhatsApp us", link: wa, alt: true }] : [])],
+      list: ["House rules", p.house_rules.filter((x) => x.trim()).slice(0, 8)],
+      footer: "Please let us know if you need any help finding the apartment. Have a comfortable stay!",
+      c,
+    }),
+    c.email, b.id,
+  );
+}
+
+/** 12 hours before check-out: the time, what to do before leaving, and how to ask for a later check-out. */
+export async function checkOutReminder(b: BookingRow) {
+  const p = await arrivalInfo(b);
+  if (!p) return;
+  const c = await contact();
+  const keys = /\bkeys?\b/i.test(p.access_instructions);
+  const steps = [
+    "Switch off the lights, fans and air conditioning.",
+    "Close the windows and the balcony door.",
+    keys ? "Lock the door and hand the keys back to the security guard." : "Make sure the door is locked behind you.",
+    "Take a last look for chargers, passports and clothes.",
+  ];
+  const wa = whatsappLink(c.whatsapp || c.phone, `Hi, about check-out from ${p.name} (booking ${b.reference})`);
+  await queue(
+    `checkout:${b.id}:${b.check_out}`, "check_out", b.guest_email, `Check-out reminder – ${p.name}, ${shortDate(b.check_out)} by ${p.check_out_time}`,
+    guestEmail({
+      title: "A reminder about your check-out",
+      intro: `Dear ${firstName(b.guest_name)}, we hope you are enjoying ${p.name}. Your check-out is ${longDate(b.check_out)} by ${p.check_out_time}. Want to stay longer or leave a little later? Message us on WhatsApp and we will check if the apartment is free.`,
+      rows: [["Booking number", b.reference], ["Apartment", p.name], ["Check-out", `${longDate(b.check_out)}, by ${p.check_out_time}`]],
+      buttons: wa ? [{ label: "WhatsApp us", link: wa, alt: true }] : [],
+      list: ["Before you leave", steps],
+      footer: "Thank you for staying with us. Safe travels!",
+      c,
+    }),
     c.email, b.id,
   );
 }

@@ -1,0 +1,16 @@
+# Runs the site's time-based jobs (guest check-in / check-out / review emails, reminders,
+# Airbnb calendar sync) every 15 minutes. Vercel Hobby cron can only run once a day.
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    # The code is pushed to several repositories; only the one Vercel deploys from runs this.
+    if: github.repository == 'iamrocketman/iamrocketman'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 90 --retry 2 --retry-delay 20 https://lakeviewstay.space/api/cron/tick

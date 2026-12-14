@@ -5,12 +5,14 @@ import { newToken, tokenHash } from "./auth";
 import { BOOKING_COLS, type BookingRow } from "./booking/model";
 import type { GuestUser } from "./guest";
 
-// Guest reviews. A day after checkout the guest gets an email with a private link
+// Guest reviews. Two hours after checkout the guest gets an email with a private link
 // (/review/{reference}?t=...). A signed-in guest who owns the booking can use the page too.
 // Reviews from guests arrive unpublished; the host publishes them in Admin > Reviews.
 
-/** Stays that ended at least a day ago get a request; older than this are left alone. */
+/** Stays that ended at least REVIEW_EMAIL_H hours ago get a request; older than this are left alone. */
 export const REVIEW_REQUEST_WINDOW_DAYS = 14;
+export const REVIEW_EMAIL_H = 2;
+const CHECK_OUT_AT = "((b.check_out + p.check_out_time::time) AT TIME ZONE p.timezone)";
 
 export async function findReviewable(reference: string, t: string | null, guest: GuestUser | null): Promise<string> {
   if (Buffer.byteLength(reference) > 20) throw ApiError.notFound("Booking");
@@ -37,12 +39,12 @@ export async function reviewInfo(id: string) {
   );
 }
 
-/** Claim stays that ended yesterday or earlier and have no request yet; each gets a fresh link secret. */
+/** Claim stays that ended two hours ago or more and have no request yet; each gets a fresh link secret. */
 export async function claimReviewRequests(): Promise<{ booking: BookingRow; token: string }[]> {
   const due = await query<{ id: string }>(
-    `SELECT b.id FROM bookings b
+    `SELECT b.id FROM bookings b JOIN properties p ON p.id = b.property_id
       WHERE b.status IN ('CONFIRMED', 'COMPLETED') AND b.review_requested_at IS NULL
-        AND b.check_out < (now() AT TIME ZONE 'Asia/Dhaka')::date
+        AND now() >= ${CHECK_OUT_AT} + make_interval(hours => ${REVIEW_EMAIL_H})
         AND b.check_out >= (now() AT TIME ZONE 'Asia/Dhaka')::date - $1::int
         AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.id)
       LIMIT 50`,

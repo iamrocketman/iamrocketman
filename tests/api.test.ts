@@ -210,6 +210,11 @@ describe("roles and the full admin surface", () => {
     await send("POST", "/api/admin/properties", { ...body, slug: "bad-size", sizeSqft: 5 }, 422);
     await send("POST", "/api/admin/properties", body, 409); // duplicate slug
     expect((await send("PUT", `/api/admin/properties/${np.id}`, { ...body, name: "Renamed Flat" }, 200)).name).toBe("Renamed Flat");
+    // private arrival details: saved, kept when a client leaves them out, and validated
+    const arrival = { unitDetails: "Flat B2, 2nd floor", accessInstructions: "Collect the keys from the security guard", wifiName: "Home", wifiPassword: "secret99", mapsUrl: "https://maps.app.goo.gl/x" };
+    expect((await send("PUT", `/api/admin/properties/${np.id}`, { ...body, ...arrival }, 200)).wifiPassword).toBe("secret99");
+    expect((await send("PUT", `/api/admin/properties/${np.id}`, body, 200)).accessInstructions).toBe(arrival.accessInstructions);
+    await send("PUT", `/api/admin/properties/${np.id}`, { ...body, ...arrival, mapsUrl: "javascript:alert(1)" }, 422);
     const before = (await get(`/api/admin/properties/${np.id}`)).icalExportUrl;
     const after = (await send("POST", `/api/admin/properties/${np.id}/ical-token`, {}, 200)).icalExportUrl;
     expect(after).not.toBe(before);

@@ -3,7 +3,7 @@ import { query, queryOne, type Db } from "../db";
 import { ApiError, Errors } from "../errors";
 import { config } from "../env";
 import { maskUrl } from "../calendar/fetch";
-import { loadMedia, PROPERTY_COLS, type PropertyRow } from "../properties";
+import { ARRIVAL_COLS, arrivalReady, loadMedia, NO_ARRIVAL, PROPERTY_COLS, type ArrivalRow, type PropertyRow } from "../properties";
 import * as v from "../validate";
 
 const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -21,9 +21,11 @@ export async function calendarsFor(pid: string) {
 export const exportUrl = (token: string) => `${config.publicApiUrl.replace(/\/+$/, "")}/api/ical/${token}.ics`;
 
 export async function loadAdminProperty(id: string) {
-  const p = await queryOne<PropertyRow & { ical_export_token: string }>(`SELECT ${PROPERTY_COLS}, ical_export_token FROM properties WHERE id = $1`, [id]);
+  const extra = (await arrivalReady()) ? `, ${ARRIVAL_COLS}` : "";
+  const p = await queryOne<PropertyRow & ArrivalRow & { ical_export_token: string }>(
+    `SELECT ${PROPERTY_COLS}${extra}, ical_export_token FROM properties WHERE id = $1`, [id]);
   if (!p) throw ApiError.notFound("Property");
-  const { ical_export_token, ...row } = p;
+  const { ical_export_token, ...row } = { ...NO_ARRIVAL, ...p };
   const { images, amenities } = await loadMedia([id]);
   return {
     ...propertyDto(row), images: images.get(id) ?? [], amenities: amenities.get(id) ?? [],
@@ -36,7 +38,12 @@ export type CleanProperty = {
   addressLine: string; approxLocation: string; area: string; city: string; latitude: number | null; longitude: number | null;
   bedrooms: number; beds: number; bathrooms: number; maxGuests: number; sizeSqft: number | null; nightlyPrice: number; cleaningFee: number;
   minNights: number; maxNights: number; checkInTime: string; checkOutTime: string; rules: string[]; sortOrder: number; amenityIds: string[] | null;
+  /** Private arrival details; null = not sent, keep what is stored. */
+  arrival: Arrival | null;
 };
+
+export type Arrival = { unitDetails: string; accessInstructions: string; wifiName: string; wifiPassword: string; mapsUrl: string };
+const ARRIVAL_KEYS = ["unitDetails", "accessInstructions", "wifiName", "wifiPassword", "mapsUrl"] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -95,12 +102,34 @@ export function validateProperty(raw: unknown): CleanProperty {
   if (!timeOk(checkOutTime)) e.add("checkOutTime", "Use HH:MM");
   const rules = (b.houseRules as string[]).map((r) => v.clean(r)).filter((r) => r).slice(0, 30);
   if (rules.some((r) => [...r].length > 300)) e.add("houseRules", "Each rule must be at most 300 characters");
+  // Arrival details are optional: an older client that does not send them leaves them unchanged.
+  let arrival: Arrival | null = null;
+  if (ARRIVAL_KEYS.some((k) => b[k] !== undefined && b[k] !== null)) {
+    const t = (k: (typeof ARRIVAL_KEYS)[number], max: number) => {
+      const x = b[k] ?? "";
+      if (typeof x !== "string") throw bad(k);
+      return v.text(e, k, x.replace(/\r\n?/g, "\n").trim(), 0, max);
+    };
+    arrival = {
+      unitDetails: t("unitDetails", 300), accessInstructions: t("accessInstructions", 1000),
+      wifiName: t("wifiName", 100), wifiPassword: t("wifiPassword", 100), mapsUrl: t("mapsUrl", 500),
+    };
+    if (arrival.mapsUrl && !/^https:\/\/\S+$/.test(arrival.mapsUrl)) e.add("mapsUrl", "Paste the full link, starting with https://");
+  }
   e.finish();
   return {
-    ...out, ...c, status, isPlaceholder, isFeatured, latitude, longitude, sizeSqft, checkInTime, checkOutTime, rules, amenityIds,
+    ...out, ...c, status, isPlaceholder, isFeatured, latitude, longitude, sizeSqft, checkInTime, checkOutTime, rules, amenityIds, arrival,
     bedrooms: nums.bedrooms, beds: nums.beds, bathrooms: nums.bathrooms, maxGuests: nums.maxGuests, nightlyPrice: nums.nightlyPrice,
     cleaningFee: nums.cleaningFee, minNights: nums.minNights, maxNights: nums.maxNights, sortOrder: nums.sortOrder,
   };
+}
+
+/** Store the private arrival details (no-op when none were sent, or before migration 0011). */
+export async function saveArrival(db: Db, pid: string, a: Arrival | null) {
+  if (!a || !(await arrivalReady(db))) return;
+  await db.query(
+    "UPDATE properties SET unit_details = $2, access_instructions = $3, wifi_name = $4, wifi_password = $5, maps_url = $6 WHERE id = $1",
+    [pid, a.unitDetails, a.accessInstructions, a.wifiName, a.wifiPassword, a.mapsUrl]);
 }
 
 export async function setAmenities(db: Db, pid: string, ids: string[]) {

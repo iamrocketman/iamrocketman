@@ -32,6 +32,7 @@ function F({ label, name, e, children, hint, className }: { label: string; name:
 export function PropertyForm({ initial, amenityIds, onSaved }: { initial?: Row; amenityIds?: string[]; onSaved?: (p: Schemas["AdminProperty"]) => void }) {
   const router = useRouter();
   const p = { ...EMPTY, ...initial };
+  const arrival = (initial ?? {}) as Partial<Schemas["AdminProperty"]>;
   const { data: amenities } = useLoad<Schemas["AmenityDto"][]>("/api/admin/amenities");
   const act = useAction();
   const e = act.fieldErrors;
@@ -49,6 +50,7 @@ export function PropertyForm({ initial, amenityIds, onSaved }: { initial?: Row; 
       nightlyPrice: n("nightlyPrice"), cleaningFee: n("cleaningFee"), minNights: n("minNights"), maxNights: n("maxNights"),
       checkInTime: s("checkInTime"), checkOutTime: s("checkOutTime"), houseRules: s("houseRules").split("\n").map((r) => r.trim()).filter(Boolean),
       sortOrder: n("sortOrder"), amenityIds: f.getAll("amenity").map(String),
+      unitDetails: s("unitDetails"), accessInstructions: s("accessInstructions"), wifiName: s("wifiName"), wifiPassword: s("wifiPassword"), mapsUrl: s("mapsUrl"),
     };
     const r = await act.run("save", () =>
       initial ? api<Schemas["AdminProperty"]>(`/api/admin/properties/${initial.id}`, { method: "PUT", json: body }) : api<Schemas["AdminProperty"]>("/api/admin/properties", { json: body }),
@@ -112,6 +114,20 @@ export function PropertyForm({ initial, amenityIds, onSaved }: { initial?: Row; 
           <F label="Check-out by" name="checkOutTime" e={e}><Input id="f-checkOutTime" name="checkOutTime" type="time" defaultValue={p.checkOutTime} /></F>
           <F label="Sort order" name="sortOrder" e={e}><Input id="f-sortOrder" name="sortOrder" type="number" min={0} defaultValue={p.sortOrder} /></F>
           <F label="House rules (one per line)" name="houseRules" e={e} className="sm:col-span-2 lg:col-span-4"><Textarea id="f-houseRules" name="houseRules" rows={5} defaultValue={(p.houseRules ?? []).join("\n")} /></F>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Arrival details (private)</CardTitle>
+          <p className="text-sm text-muted-foreground">Never shown on the website. Emailed only to confirmed guests, 12 hours before check-in.</p>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <F label="Flat and floor" name="unitDetails" e={e} hint="e.g. Apartment AB3, 3rd floor (lift available)"><Input id="f-unitDetails" name="unitDetails" defaultValue={arrival.unitDetails ?? ""} /></F>
+          <F label="Google Maps link" name="mapsUrl" e={e} hint="Share link from Google Maps, starting with https://"><Input id="f-mapsUrl" name="mapsUrl" type="url" placeholder="https://maps.app.goo.gl/..." defaultValue={arrival.mapsUrl ?? ""} /></F>
+          <F label="Getting in" name="accessInstructions" e={e} hint="Door lock code, or where to collect the keys" className="sm:col-span-2"><Textarea id="f-accessInstructions" name="accessInstructions" rows={2} defaultValue={arrival.accessInstructions ?? ""} /></F>
+          <F label="Wi-Fi name" name="wifiName" e={e}><Input id="f-wifiName" name="wifiName" autoComplete="off" defaultValue={arrival.wifiName ?? ""} /></F>
+          <F label="Wi-Fi password" name="wifiPassword" e={e}><Input id="f-wifiPassword" name="wifiPassword" autoComplete="off" defaultValue={arrival.wifiPassword ?? ""} /></F>
         </CardContent>
       </Card>
 

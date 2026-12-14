@@ -3,7 +3,7 @@ import { ApiError } from "@/server/errors";
 import { body, route, uuid } from "@/server/route";
 import { requireAdmin, requireAdminRole } from "@/server/auth";
 import { audit } from "@/server/security";
-import { loadAdminProperty, setAmenities, slugConflict, validateProperty } from "@/server/admin/properties";
+import { loadAdminProperty, saveArrival, setAmenities, slugConflict, validateProperty } from "@/server/admin/properties";
 
 export const GET = route<{ id: string }>(async (req, p) => {
   await requireAdmin(req);
@@ -26,6 +26,7 @@ export const PUT = route<{ id: string }>(async (req, p) => {
         c.checkInTime, c.checkOutTime, c.rules, c.sortOrder, c.sizeSqft]).catch((e) => { throw slugConflict(e); });
     if (!r.rowCount) throw ApiError.notFound("Property");
     if (c.amenityIds) await setAmenities(db, id, c.amenityIds);
+    await saveArrival(db, id, c.arrival);
   });
   await audit(u.id, "property.updated", "Property", id, null, null);
   return loadAdminProperty(id);

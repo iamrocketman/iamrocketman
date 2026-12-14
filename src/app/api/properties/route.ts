@@ -3,6 +3,7 @@ import { route } from "@/server/route";
 import { PROPERTY_COLS, loadMedia, publicProperty, type PropertyRow } from "@/server/properties";
 import { unavailableRanges } from "@/server/booking/availability";
 import { parseDate } from "@/server/validate";
+import { cached } from "@/server/cache";
 
 const posInt = (v: string | null) => {
   const n = v === null ? NaN : Number(v);
@@ -10,8 +11,15 @@ const posInt = (v: string | null) => {
 };
 const bool = (v: string | null) => (v === "true" ? true : v === "false" ? false : null);
 
+// The plain list (no filters, no dates) is what the home and listing pages show: cache it.
+const everyActive = cached("properties", () => list(new URLSearchParams()));
+
 export const GET = route(async (req) => {
   const q = new URL(req.url).searchParams;
+  return q.size === 0 ? everyActive() : list(q);
+});
+
+async function list(q: URLSearchParams) {
   const amenityKeys = (q.get("amenities") ?? "")
     .split(",")
     .map((a) => a.trim())
@@ -48,4 +56,4 @@ export const GET = route(async (req) => {
     out.push(p);
   }
   return out;
-});
+}

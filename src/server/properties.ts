@@ -13,6 +13,20 @@ export type PropertyRow = {
   check_in_time: string; check_out_time: string; timezone: string; house_rules: string[]; sort_order: number; is_featured: boolean;
 };
 
+/** Private arrival details (unit, door code or keys, Wi-Fi, map link): admin and confirmed guests' emails only. */
+export const ARRIVAL_COLS = "unit_details, access_instructions, wifi_name, wifi_password, maps_url";
+export type ArrivalRow = { unit_details: string; access_instructions: string; wifi_name: string; wifi_password: string; maps_url: string };
+export const NO_ARRIVAL: ArrivalRow = { unit_details: "", access_instructions: "", wifi_name: "", wifi_password: "", maps_url: "" };
+
+let arrivalColumns = false;
+/** Whether migration 0011 (arrival details) has been applied; the code works, without those details, until it is. */
+export async function arrivalReady(db: Db = pool()): Promise<boolean> {
+  if (arrivalColumns) return true;
+  const r = await queryOne<{ ok: number }>(
+    "SELECT 1 AS ok FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'properties' AND column_name = 'maps_url'", [], db);
+  return (arrivalColumns = !!r);
+}
+
 export type ImageDto = { id: string; url: string; alt: string; sortOrder: number };
 export type AmenityDto = { id: string; key: string; name: string; icon: string; category: string };
 

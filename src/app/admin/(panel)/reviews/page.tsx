@@ -33,7 +33,7 @@ export default function ReviewsPage() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Reviews" description="Guests are emailed a review link the day after checkout; their reviews arrive hidden until you publish them. You can also add genuine reviews from Airbnb or from guests directly. Only published reviews appear on the website (all of them at /reviews)." />
+      <PageHeader title="Reviews" description="Guests are emailed a review link for their apartment 2 hours after check-out; their reviews arrive hidden until you publish them. You can also add genuine reviews from Airbnb or from guests directly. Only published reviews appear on the website (all of them at /reviews)." />
       <ErrorNote>{error || act.error}</ErrorNote>
       <Card className="mb-6">
         <CardHeader><CardTitle>Add a review</CardTitle></CardHeader>

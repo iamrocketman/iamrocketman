@@ -195,20 +195,82 @@ describe("push and reminders", () => {
     expect(subjects[1].startsWith("Booking released")).toBe(true);
   });
 
-  it("confirmed guests get arrival details once, the day before check-in", async () => {
+  /** Put the stay's check-in (or check-out) moment `hours` from now, in Dhaka time. */
+  async function moveStay(id: string, which: "in" | "out", hours: number) {
+    const at = `(now() AT TIME ZONE 'Asia/Dhaka') + make_interval(hours => $2::int)`;
+    if (which === "in") {
+      await query(`UPDATE bookings SET check_in = (${at})::date, check_out = (${at})::date + 2 WHERE id = $1`, [id, hours]);
+      await query(`UPDATE properties SET check_in_time = to_char(${at}, 'HH24:MI') WHERE id = (SELECT property_id FROM bookings WHERE id = $1)`, [id, hours]);
+    } else {
+      await query(`UPDATE bookings SET check_out = (${at})::date, check_in = (${at})::date - 2 WHERE id = $1`, [id, hours]);
+      await query(`UPDATE properties SET check_out_time = to_char(${at}, 'HH24:MI') WHERE id = (SELECT property_id FROM bookings WHERE id = $1)`, [id, hours]);
+    }
+  }
+
+  it("confirmed guests get arrival details once, 12 hours before check-in, with the private details", async () => {
     const b = await booking("2030-02-01", "2030-02-03");
-    await query("UPDATE bookings SET status = 'CONFIRMED', check_in = (now() AT TIME ZONE 'Asia/Dhaka')::date + 3, check_out = (now() AT TIME ZONE 'Asia/Dhaka')::date + 5 WHERE id = $1", [b.id]);
+    await query(
+      `UPDATE properties SET address_line = 'House 36, Road 20, Sector 3', unit_details = 'Apartment AB3, 3rd floor (lift available)',
+              access_instructions = 'Door lock code: 123456#', wifi_name = 'home', wifi_password = 'pass1234', maps_url = 'https://maps.app.goo.gl/abc'
+        WHERE id = $1`, [b.property_id]);
+    await query("UPDATE site_settings SET phone = '01572900848', whatsapp = '8801572900848' WHERE id = 1");
+    await query("UPDATE bookings SET status = 'CONFIRMED' WHERE id = $1", [b.id]);
+    const arrival = () => emailsTo("rahim@example.com").filter((m) => m.subject.startsWith("Check-in details for"));
+    await moveStay(b.id, "in", 13);
     await tick();
-    const arrival = () => emailsTo("rahim@example.com").filter((m) => m.subject.startsWith("Your check-in at"));
     expect(arrival().length).toBe(0);
-    await query("UPDATE bookings SET check_in = check_in - 2, check_out = check_out - 2 WHERE id = $1", [b.id]);
+    await moveStay(b.id, "in", 11);
     await tick();
     await tick();
     expect(arrival().length).toBe(1);
-    expect(arrival()[0].text).toContain("Google Maps");
+    const t = arrival()[0].text;
+    for (const x of ["House 36, Road 20, Sector 3", "Apartment AB3", "Door lock code: 123456#", "Wi-Fi name: home", "Wi-Fi password: pass1234",
+      "https://maps.app.goo.gl/abc", "https://wa.me/8801572900848", "01572900848"]) expect(t).toContain(x);
+    // The public apartment page never shows them.
+    const slug = (await queryOne<{ slug: string }>("SELECT slug FROM properties WHERE id = $1", [b.property_id]))!.slug;
+    const pub = JSON.stringify((await call("GET", `/api/properties/${slug}`, undefined, null, null)).json());
+    for (const x of ["123456#", "pass1234", "AB3", "House 36"]) expect(pub).not.toContain(x);
   });
 
-  it("guests are asked for a review once, the day after checkout, and their review waits for the host", async () => {
+  it("the check-out reminder goes 12 hours before check-out, never before the arrival email, then the review 2 hours after", async () => {
+    const b = await booking("2030-02-01", "2030-02-03");
+    await query("UPDATE bookings SET status = 'CONFIRMED' WHERE id = $1", [b.id]);
+    const subjects = () => emailsTo("rahim@example.com").map((m) => m.subject.split(" ")[0] + " " + m.subject.split(" ")[1]);
+    const before = subjects().length;
+    // Confirmed late: check-out is 11 hours away. Arrival details go now, the reminder waits an hour.
+    await moveStay(b.id, "out", 11);
+    await tick();
+    await tick();
+    expect(subjects().slice(before)).toEqual(["Check-in details"]);
+    await query("UPDATE notification_outbox SET created_at = created_at - interval '61 minutes' WHERE dedupe_key LIKE 'checkin:%'");
+    await tick();
+    await tick();
+    expect(subjects().slice(before)).toEqual(["Check-in details", "Check-out reminder"]);
+    const reminder = emailsTo("rahim@example.com").find((m) => m.subject.startsWith("Check-out reminder"))!;
+    expect(reminder.text).toContain("Before you leave");
+    // Check-out was an hour ago: too soon for the review request.
+    await moveStay(b.id, "out", -1);
+    await tick();
+    expect(subjects().slice(before).length).toBe(2);
+    await moveStay(b.id, "out", -3);
+    await tick();
+    await tick();
+    expect(subjects().slice(before)).toEqual(["Check-in details", "Check-out reminder", "How was"]);
+    const review = emailsTo("rahim@example.com").find((m) => m.subject.startsWith("How was your stay"))!;
+    expect(review.text).toContain(`/review/${b.reference}?t=`);
+  });
+
+  it("cancelled stays get no stay emails", async () => {
+    const b = await booking("2030-02-01", "2030-02-03");
+    await query("UPDATE bookings SET status = 'CANCELLED', cancelled_at = now() WHERE id = $1", [b.id]);
+    await moveStay(b.id, "in", 2);
+    await tick();
+    await moveStay(b.id, "out", -3);
+    await tick();
+    expect(emailsTo("rahim@example.com").filter((m) => /^(Check-in details|Check-out reminder|How was)/.test(m.subject)).length).toBe(0);
+  });
+
+  it("guests are asked for a review once after checkout, and their review waits for the host", async () => {
     const host = await signIn("ADMIN", "host@example.com");
     const b = await booking("2030-02-01", "2030-02-03");
     await query("UPDATE bookings SET status = 'CONFIRMED', check_in = CURRENT_DATE - 4, check_out = CURRENT_DATE - 2 WHERE id = $1", [b.id]);

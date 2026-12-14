@@ -3,7 +3,7 @@ import { tx } from "@/server/db";
 import { body, json, route } from "@/server/route";
 import { newToken, requireAdmin, requireAdminRole } from "@/server/auth";
 import { audit } from "@/server/security";
-import { loadAdminProperty, setAmenities, slugConflict, validateProperty } from "@/server/admin/properties";
+import { loadAdminProperty, saveArrival, setAmenities, slugConflict, validateProperty } from "@/server/admin/properties";
 
 export const GET = route(async (req) => {
   await requireAdmin(req);
@@ -32,6 +32,7 @@ export const POST = route(async (req) => {
         c.checkInTime, c.checkOutTime, c.rules, c.sortOrder, newToken(), c.sizeSqft]).catch((e) => { throw slugConflict(e); });
     const pid = r.rows[0].id as string;
     if (c.amenityIds) await setAmenities(db, pid, c.amenityIds);
+    await saveArrival(db, pid, c.arrival);
     return pid;
   });
   await audit(u.id, "property.created", "Property", id, null, null);
