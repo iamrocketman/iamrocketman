@@ -41,7 +41,7 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
             Book a stay
           </Link>
         </div>
-        <MobileNav items={[...NAV, { href: "/booking/status", label: "My booking" }, account]} phone={phone} />
+        <MobileNav items={NAV} accountItems={[{ href: "/booking/status", label: "My booking" }, account]} phone={phone} />
       </div>
     </HeaderShell>
   );
