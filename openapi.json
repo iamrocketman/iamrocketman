@@ -2478,6 +2478,62 @@
         }
       }
     },
+    "/api/admin/sms-phone": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The phone that forwards wallet SMS (ADMIN only).",
+        "operationId": "sms_phone",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsPhone"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Make a new key; the old one stops working (ADMIN only).",
+        "operationId": "sms_phone_connect",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsPhone"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Turn automatic checking off (ADMIN only).",
+        "operationId": "sms_phone_disconnect",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/users": {
       "get": {
         "tags": [
@@ -3337,6 +3393,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sms": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "A wallet SMS forwarded by the host's phone. A reported payment that matches it is verified.",
+        "operationId": "receive_sms",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "from",
+                  "text"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "payment",
+                    "verified"
+                  ],
+                  "properties": {
+                    "payment": {
+                      "type": "boolean"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -6795,6 +6909,37 @@
           }
         }
       },
+      "SmsPhone": {
+        "type": "object",
+        "required": [
+          "url",
+          "seenPayment"
+        ],
+        "properties": {
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Secret the phone sends; null when automatic checking is off"
+          },
+          "seenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the phone last sent an SMS"
+          },
+          "seenPayment": {
+            "type": "boolean",
+            "description": "Whether that SMS was read as a payment"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "SubmittedPayment": {
         "type": "object",
         "required": [
@@ -6829,6 +6974,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "sms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WalletSms",
+                "description": "The wallet's SMS with this TrxID, when one arrived but another detail did not match"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }
@@ -7083,6 +7239,32 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "WalletSms": {
+        "type": "object",
+        "required": [
+          "method",
+          "amount",
+          "payer",
+          "receivedAt"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "method": {
+            "type": "string"
+          },
+          "payer": {
+            "type": "string",
+            "description": "As the wallet shows it; some digits may be hidden"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

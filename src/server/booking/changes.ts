@@ -219,13 +219,16 @@ export async function withdrawChange(id: string): Promise<ChangeRow> {
   return r;
 }
 
-/** The host saw the difference arrive: apply the new dates (re-checked under the calendar lock). */
-export async function approveChange(id: string, by: string): Promise<ChangeResult> {
+/**
+ * The difference arrived: apply the new dates (re-checked under the calendar lock). `by` is the host,
+ * or null when the wallet's SMS matched; then `trxId` names the payment that was checked.
+ */
+export async function approveChange(id: string, by: string | null, trxId: string | null = null): Promise<ChangeResult> {
   return tx(async (c) => {
     const pre = await queryOne<{ property_id: string }>("SELECT property_id FROM bookings WHERE id = $1", [id], c);
     if (!pre) throw ApiError.notFound("Booking");
     await lockPropertyCalendar(pre.property_id, c);
-    const ch = await queryOne<ChangeRow>(`SELECT ${CHANGE_COLS} FROM booking_changes WHERE booking_id = $1 AND status = 'PAYMENT_SUBMITTED' FOR UPDATE`, [id], c);
+    const ch = await queryOne<ChangeRow>(`SELECT ${CHANGE_COLS} FROM booking_changes WHERE booking_id = $1 AND status = 'PAYMENT_SUBMITTED' AND ($2::text IS NULL OR trx_id = $2) FOR UPDATE`, [id, trxId], c);
     if (!ch) throw new ApiError(409, "ALREADY_HANDLED", "There is no date change waiting for a payment check.");
     const b = await lockedBooking(c, id);
     if (b.status !== "CONFIRMED") throw new ApiError(409, "ALREADY_HANDLED", "The booking is no longer confirmed, so the change can't be applied.");

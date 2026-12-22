@@ -79,7 +79,8 @@ PENDING_APPROVAL --approve--> AWAITING_PAYMENT --guest submits TrxID--> PAYMENT_
 
 - **Approve** (`/admin` inbox) re-imports the Airbnb calendar first, then checks every calendar inside the property lock. If the dates are still free, they are held for **6 hours** and the guest is emailed a payment link (`/pay/{reference}?t=...`). Approval is refused until a bKash, Nagad or Upay number is set in Admin -> Settings.
 - **Deposit:** stays of 7+ nights pay 20% now and the rest at check-in; shorter stays pay in full. Amounts are always worked out by the server; anything the browser sends is ignored.
-- The guest pays by bKash/Nagad/Upay Send Money and enters the sender number and **TrxID**. A TrxID can be used only once (unique in the database). Guest-reported payments count as paid only after the host presses **Received** on `/admin/payments`.
+- The guest pays by bKash/Nagad/Upay Send Money and enters the sender number and **TrxID**. A TrxID can be used only once (unique in the database). Guest-reported payments count as paid only after the host presses **Received** on `/admin/payments`, or the wallet's own SMS matches (next point).
+- **Automatic checking** (`/admin/payments/automatic`, ADMIN only): an Android phone running [Incoming SMS to URL Forwarder](https://github.com/bogkonstantin/android_income_sms_gateway_webhook) sends the wallets' "money received" SMS to `POST /api/sms` with a secret key. When the TrxID, wallet, exact amount and sender number all match what the guest entered, and the money came after the approval, the booking is confirmed (or the date change applied) at once. The SMS and the guest's details can arrive in either order. Anything else waits for the host, who sees what the SMS said. SMS text is never stored. A new key cuts off the old one and forgets what it sent.
 - **Payment page:** the bKash/Nagad/Upay number with a Copy button and Send Money steps (the mobile path: a guest can't scan a QR on the phone they pay with), plus the host's **bKash QR** (uploaded in Admin -> Settings, max 2 MB) with a "Save QR image" button for paying from another phone or a bank app.
 - **Coupons** (`/admin/coupons`, ADMIN creates; both roles see): percent or fixed taka, optional expiry and max uses. The guest applies a code on the payment page **before** sending money; the server works out the discount from the price before any coupon, re-splits deposit and balance, and never takes the total below ৳1. The code is locked once a payment is reported. Uses count bookings holding the code that were not rejected or cancelled, so a released hold gives its use back. Codes are rate-limited per IP and per booking against guessing.
 - **Payment link for WhatsApp:** approve and "not received" return the guest's link once (only its hash is stored); the admin shows it with Copy and WhatsApp buttons for that browser tab. "Make a new one" issues a fresh link and the old one stops working.
@@ -161,6 +162,7 @@ Migrations are in `db/migrations/` and are applied with `npm run db:migrate` (re
 | `blocked_dates` | Manual blocks (exported to Airbnb) |
 | `reviews` | Genuine guest reviews added by the owner; only published ones are shown |
 | `audit_logs` | Logins and every admin change |
+| `wallet_receipts` | Money the wallets' SMS say arrived: TrxID, wallet, amount, payer |
 | `site_settings` | Contact details (phone, WhatsApp, email, address, social links, notification email), bKash/Nagad/Upay numbers and the bKash QR image |
 | `rate_limits` | Fixed-window counters |
 | `notification_outbox` | Emails and pushes to send: dedupe key, status (PENDING / SENDING / FAILED / SENT / DEAD / SKIPPED), attempts, next attempt, lease; content cleared when finished |
@@ -207,7 +209,7 @@ npm run dev                  # http://localhost:3000 ; admin at /admin
 Tests (the dev Postgres must be running; they use a throwaway `lakeview_test` database that is recreated each run):
 
 ```bash
-npm test                     # 57 tests: booking concurrency, iCal, guest accounts, approval and payment, every admin route, roles, notifications, calendar sync
+npm test                     # booking concurrency, iCal, guest accounts, approval and payment, every admin route, roles, notifications, calendar sync
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -264,7 +266,7 @@ Health check: `GET /healthz` returns `{"status":"ok","database":true}`.
 - **iCal is not real-time.** See above. Airbnb's own import refresh interval is outside our control.
 - **Guest emails along the way.** When a guest reports a payment they get a receipt ("we are checking it"); the day before check-in (or straight away if confirmed later) they get the address, times, a Google Maps link, house rules and the balance due; after confirming their account email they get a welcome email from hello@.
 - **Reviews.** The day after checkout, confirmed guests get an email from booking@ with a private link (`/review/{reference}?t=...`; a signed-in guest who owns the booking can open it too). Their review is saved hidden; the host publishes it in Admin -> Reviews, where reviews copied from Airbnb can also be added with their original date. Every published review is on `/reviews`, filterable by apartment.
-- **No payment gateway.** Guests pay by bKash/Nagad/Upay Send Money and report the TrxID; the host checks it by hand. The `payments` table has `provider` and `provider_ref` columns ready for a gateway such as SSLCommerz or the bKash API.
+- **No payment gateway.** Guests pay by bKash/Nagad/Upay Send Money and report the TrxID; the wallet's SMS (forwarded by the host's phone) or the host confirms it. The `payments` table has `provider` and `provider_ref` columns ready for a gateway such as SSLCommerz or the bKash API.
 - **Coming later:** two-factor sign-in and the HOST / CO_HOST role names.
 - **Email is optional** and needs a Resend account with a verified sending domain. Without it, nothing is sent and the server logs a warning. WhatsApp links use `wa.me`; there is no WhatsApp API integration.
 - **Placeholder content.** The two seeded apartments are labelled *(placeholder)*, have price 0 (so they cannot be booked online), have no photos and are excluded from the sitemap and search indexing. Replace their name, description, location, price, rules and photos, untick *Placeholder*, and fill in Admin → Settings before launch. No property facts were invented.

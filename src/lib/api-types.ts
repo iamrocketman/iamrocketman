@@ -979,6 +979,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/sms-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The phone that forwards wallet SMS (ADMIN only). */
+        get: operations["sms_phone"];
+        put?: never;
+        /** Make a new key; the old one stops working (ADMIN only). */
+        post: operations["sms_phone_connect"];
+        /** Turn automatic checking off (ADMIN only). */
+        delete: operations["sms_phone_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -1310,6 +1329,23 @@ export interface paths {
         get: operations["settings"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A wallet SMS forwarded by the host's phone. A reported payment that matches it is verified. */
+        post: operations["receive_sms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2467,6 +2503,18 @@ export interface components {
             password: string;
             phone?: string | null;
         };
+        SmsPhone: {
+            /** @description Secret the phone sends; null when automatic checking is off */
+            key?: string | null;
+            /**
+             * Format: date-time
+             * @description When the phone last sent an SMS
+             */
+            seenAt?: string | null;
+            /** @description Whether that SMS was read as a payment */
+            seenPayment: boolean;
+            url: string;
+        };
         SubmittedPayment: {
             /** Format: int64 */
             amount: number;
@@ -2477,6 +2525,7 @@ export interface components {
             method: string;
             senderNumber?: string | null;
             trxId?: string | null;
+            sms?: components["schemas"]["WalletSms"] | null;
         };
         SubscribeBody: {
             /** @description Short label such as "iPhone" (shown in the device list) */
@@ -2557,6 +2606,15 @@ export interface components {
              */
             password: string;
             token: string;
+        };
+        WalletSms: {
+            /** Format: int64 */
+            amount: number;
+            method: string;
+            /** @description As the wallet shows it; some digits may be hidden */
+            payer: string;
+            /** Format: date-time */
+            receivedAt: string;
         };
         /**
          * @description A booking plus the guest's payment link, returned once when the link is made, so the host
@@ -4424,6 +4482,63 @@ export interface operations {
             };
         };
     };
+    sms_phone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsPhone"];
+                };
+            };
+        };
+    };
+    sms_phone_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsPhone"];
+                };
+            };
+        };
+    };
+    sms_phone_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsPhone"];
+                };
+            };
+        };
+    };
     list_users: {
         parameters: {
             query?: never;
@@ -5054,6 +5169,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSettings"];
+                };
+            };
+        };
+    };
+    receive_sms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key: string;
+                    from: string;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        payment: boolean;
+                        verified: boolean;
+                    };
                 };
             };
         };

@@ -214,7 +214,7 @@ export function PayForm({ info: initial, token }: { info: PayInfo; token: string
         <button className="btn btn-primary w-full" disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} I have paid
         </button>
-        <p className="text-xs text-slate">We check every payment by hand. Your booking is confirmed once we verify it, and we will email you.</p>
+        <p className="text-xs text-slate">We check every payment. Your booking is confirmed once we verify it, and we will email you.</p>
       </form>
     </div>
   );

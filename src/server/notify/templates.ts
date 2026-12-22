@@ -217,7 +217,7 @@ export async function paymentSubmitted(b: BookingRow, method: string, sender: st
     `pay_received_guest:${b.id}:${trxId}`, "payment_received", b.guest_email, `We received your payment details – ${b.reference}`,
     layout(
       "Thank you, we are checking your payment",
-      `Dear guest, we received your ${walletName(method)} payment details for ${p.name}. We check every payment by hand, usually within a few hours, and will email you as soon as your booking is confirmed. Your dates stay held while we check.`,
+      `Dear guest, we received your ${walletName(method)} payment details for ${p.name}. We check every payment, usually within a few hours, and will email you as soon as your booking is confirmed. Your dates stay held while we check.`,
       g,
       `Keep this email as your record.${phoneSuffix(c, (x) => ` Questions? Call or WhatsApp ${x}.`)}`,
     ),
@@ -733,6 +733,12 @@ export async function changePaymentSubmitted(b: BookingRow, ch: ChangeInfo & { m
   await hostNotice(`change_paid:${ch.id}`, "change_payment_submitted", b, `Check payment for date change ${b.reference}`,
     `${b.guest_name} sent ${bdt(ch.difference)} by ${ch.method ?? "?"} from ${ch.senderNumber ?? "?"} (TrxID ${ch.trxId ?? "?"}) to move to ${shortDate(ch.checkIn)}–${shortDate(ch.checkOut)}. ` +
     "Check it arrived, then press Approve change on the booking.");
+}
+
+/** The wallet's SMS matched the guest's payment, so the booking was confirmed without the host. */
+export async function paidBySms(b: BookingRow) {
+  await hostNotice(`paid_by_sms:${b.id}`, "payment_verified", b, "Payment received, booking confirmed",
+    `${b.reference}: ${firstName(b.guest_name)} paid ${bdt(b.deposit_amount)}. It matched the SMS from your phone, so there is nothing to do.`);
 }
 
 /** The host turned the change down (payment not received, or dates gone): old dates kept. */

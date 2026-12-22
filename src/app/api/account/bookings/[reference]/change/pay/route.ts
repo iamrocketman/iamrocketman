@@ -6,8 +6,9 @@ import { findDetail, ownedBookingId } from "@/server/account";
 import { changeDto, submitChangePayment } from "@/server/booking/changes";
 import { phone } from "@/server/validate";
 import { changePaymentSubmitted } from "@/server/notify/templates";
+import { verifyBySms } from "@/server/wallet-sms";
 
-/** The guest reports paying the difference for new dates (bKash/Nagad/Upay); the host checks it. */
+/** The guest reports paying the difference for new dates (bKash/Nagad/Upay); the wallet's SMS or the host confirms it. */
 export const POST = route<{ reference: string }>(async (req, { reference }) => {
   const g = await requireGuest(req);
   const id = await ownedBookingId(g, reference);
@@ -22,6 +23,6 @@ export const POST = route<{ reference: string }>(async (req, { reference }) => {
   e.finish();
   const r = await submitChangePayment(id, { method, senderNumber: sender, trxId: trx });
   await audit(null, "booking.date_change_paid", "Booking", id, { reference: r.booking.reference, method, amount: r.change.difference }, clientIp(req.headers));
-  later(() => changePaymentSubmitted(r.booking, changeDto(r.change)));
+  if (!(await verifyBySms(trx))) later(() => changePaymentSubmitted(r.booking, changeDto(r.change)));
   return findDetail(g, reference);
 });

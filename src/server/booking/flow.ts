@@ -167,14 +167,18 @@ export async function recomputePaymentStatus(db: Db, id: string): Promise<string
 
 const selectBooking = (db: Db, id: string) => queryOne<BookingRow>(`SELECT ${BOOKING_COLS} FROM bookings WHERE id = $1`, [id], db) as Promise<BookingRow>;
 
-/** The host has seen the money arrive: confirm the booking. */
-export async function verifyPayment(id: string, by: string): Promise<BookingRow> {
+/**
+ * The money has arrived: confirm the booking. `by` is the host, or null when the wallet's SMS matched;
+ * then `trxId` names the payment that was checked, in case the guest has sent another one since.
+ */
+export async function verifyPayment(id: string, by: string | null, trxId: string | null = null): Promise<BookingRow> {
   return tx(async (c) => {
     const b = await queryOne(`UPDATE bookings SET status = 'CONFIRMED', confirmed_at = now() WHERE id = $1 AND status = 'PAYMENT_SUBMITTED' RETURNING id`, [id], c);
     if (!b) throw await stale(c, id);
-    await c.query(
+    const paid = await c.query(
       `UPDATE payments SET review = 'VERIFIED', status = 'PAID', verified_at = now(), verified_by = $2, paid_at = now()
-        WHERE booking_id = $1 AND review = 'SUBMITTED'`, [id, by]);
+        WHERE booking_id = $1 AND review = 'SUBMITTED' AND ($3::text IS NULL OR trx_id = $3)`, [id, by, trxId]);
+    if (trxId && !paid.rowCount) throw alreadyHandled("PAYMENT_SUBMITTED"); // rolls back
     await recomputePaymentStatus(c, id);
     return selectBooking(c, id);
   });

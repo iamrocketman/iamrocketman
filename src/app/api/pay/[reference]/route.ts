@@ -7,6 +7,7 @@ import { findPayable, payInfo } from "@/server/pay";
 import { submitPayment } from "@/server/booking/flow";
 import { paymentSubmitted } from "@/server/notify/templates";
 import { scheduleTick } from "@/server/reminders";
+import { verifyBySms } from "@/server/wallet-sms";
 
 /** What to pay, where, and by when. The link secret comes in the X-Pay-Token header. */
 export const GET = route<{ reference: string }>(async (req, { reference }) => {
@@ -17,7 +18,8 @@ export const GET = route<{ reference: string }>(async (req, { reference }) => {
   return payInfo(id);
 });
 
-/** Report a bKash/Nagad/Upay payment. The booking moves to PAYMENT_SUBMITTED for the host to verify. */
+/** Report a bKash/Nagad/Upay payment. The booking moves to PAYMENT_SUBMITTED for the host to verify,
+ * or straight to CONFIRMED when the wallet's SMS has already arrived and matches. */
 export const POST = route<{ reference: string }>(async (req, { reference }) => {
   const b = await body(req);
   const t = optStr(b, "t");
@@ -37,6 +39,6 @@ export const POST = route<{ reference: string }>(async (req, { reference }) => {
   e.finish();
   const bk = await submitPayment(id, { method, senderNumber: sender, trxId: trx });
   await audit(null, "payment.submitted", "Booking", id, { reference: bk.reference, status: bk.status, method, amount: bk.deposit_amount }, ip);
-  later(() => paymentSubmitted(bk, method, sender, trx));
+  if (!(await verifyBySms(trx))) later(() => paymentSubmitted(bk, method, sender, trx));
   return payInfo(id);
 });

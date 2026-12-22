@@ -23,6 +23,8 @@ function left(iso: string | null | undefined) {
   return m < 60 ? `${m} min left` : `${Math.floor(m / 60)} h ${m % 60} min left`;
 }
 
+const wallet = (m: string) => (m === "NAGAD" ? "Nagad" : m === "UPAY" ? "Upay" : "bKash");
+
 /** One booking in a work queue: the facts needed to decide, and the buttons to do it. Mobile first. */
 export function QueueCard({ it, onChanged }: { it: Item; onChanged: () => void }) {
   const paid = it.amountPaid;
@@ -53,9 +55,12 @@ export function QueueCard({ it, onChanged }: { it: Item; onChanged: () => void }
 
       {it.payment && (
         <div className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
-          <p className="font-semibold">{it.payment.method === "NAGAD" ? "Nagad" : it.payment.method === "UPAY" ? "Upay" : "bKash"} · {formatBDT(it.payment.amount)}</p>
+          <p className="font-semibold">{wallet(it.payment.method)} · {formatBDT(it.payment.amount)}</p>
           <p>TrxID <span className="select-all font-mono font-bold">{it.payment.trxId}</span></p>
           <p>From {it.payment.senderNumber} · {ago(it.payment.createdAt)}</p>
+          {it.payment.sms && (
+            <p className="mt-2 border-t border-sky-200 pt-2">Not confirmed automatically. The {wallet(it.payment.sms.method)} SMS says {formatBDT(it.payment.sms.amount)} from {it.payment.sms.payer}, received {fmtDateTime(it.payment.sms.receivedAt)}.</p>
+          )}
         </div>
       )}
 
