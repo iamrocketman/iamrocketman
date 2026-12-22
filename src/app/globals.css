@@ -108,6 +108,24 @@
   .liquid-glass, .liquid-glass.is-scrolled { background: rgb(248 244 236); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+/* Mobile menu: the header's glass, tinted ivory enough that links stay readable over any photo or dark section. */
+.menu-glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / .86), rgb(248 244 236 / .8));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / .75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .95),
+    0 28px 56px -20px rgb(120 30 30 / .32),
+    0 2px 8px rgb(32 32 32 / .07);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu-glass { background: rgb(248 244 236 / .98); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .menu-glass { background: rgb(248 244 236); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 /* Dark glass for buttons on photos and dark sections: white text stays readable, and the
    no-blur / reduced-transparency fallback is dark too (never ivory under white text). */
 .glass-dark {
