@@ -34,3 +34,10 @@ export const POLICY_LINES = [
 
 export const POLICY_SUMMARY =
   "I agree to the cancellation policy: 100% refund if I cancel 7+ days before check-in, 80% if 3 to 7 days before, 60% if 1 to 3 days before, and no cancellation or refund within 24 hours of check-in.";
+
+/**
+ * QuizFlow's plan prices. It takes money on the same wallets, and the same SMS reaches both sites:
+ * payments of exactly these amounts are left to the host here, so one SMS never pays on both.
+ * Keep in step with PLANS in QuizFlow's quizflow/billing.py.
+ */
+export const QUIZFLOW_PRICES = [500, 1000, 1500];

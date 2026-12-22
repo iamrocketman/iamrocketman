@@ -8,6 +8,7 @@ import { audit } from "./security";
 import { approveChange, changeDto } from "./booking/changes";
 import { verifyPayment } from "./booking/flow";
 import { bookingConfirmed, dateChanged, paidBySms } from "./notify/templates";
+import { QUIZFLOW_PRICES } from "@/lib/policy";
 
 // Automatic payment checking. An Android phone forwards the wallets' "money received" SMS to
 // POST /api/sms. A payment a guest reported is verified only when the TrxID, wallet, amount and
@@ -49,6 +50,7 @@ type Match = { id: string; payer: string; sender: string | null };
  * Verify the payment with this TrxID if the wallet's SMS agrees with every detail. Runs after the
  * SMS is stored and after the guest's details are stored, so either can come first. The SMS must be
  * newer than the approval (or the date-change request): money sent earlier was for something else.
+ * An amount that is also a QuizFlow plan price is left to the host (see QUIZFLOW_PRICES).
  */
 export async function verifyBySms(trxId: string): Promise<boolean> {
   try {
@@ -57,7 +59,8 @@ export async function verifyBySms(trxId: string): Promise<boolean> {
          FROM wallet_receipts r
          JOIN payments pm ON pm.trx_id = r.trx_id AND pm.review = 'SUBMITTED' AND pm.method = r.method AND pm.amount = r.amount
          JOIN bookings b ON b.id = pm.booking_id AND b.status = 'PAYMENT_SUBMITTED' AND b.approved_at <= r.created_at
-        WHERE r.trx_id = $1 AND NOT EXISTS (SELECT 1 FROM booking_changes c WHERE c.trx_id = r.trx_id)`, [trxId]);
+        WHERE r.trx_id = $1 AND r.amount <> ALL($2::bigint[]) AND NOT EXISTS (SELECT 1 FROM booking_changes c WHERE c.trx_id = r.trx_id)`,
+      [trxId, QUIZFLOW_PRICES]);
     if (deposit && sameNumber(deposit.payer, deposit.sender)) {
       const b = await verifyPayment(deposit.id, null, trxId);
       await audit(null, "payment.verified_by_sms", "Booking", b.id, { reference: b.reference, status: b.status, amount: b.deposit_amount, trxId }, null);
@@ -72,7 +75,7 @@ export async function verifyBySms(trxId: string): Promise<boolean> {
          FROM wallet_receipts r
          JOIN booking_changes c ON c.trx_id = r.trx_id AND c.status = 'PAYMENT_SUBMITTED' AND c.method = r.method
               AND c.difference = r.amount AND c.created_at <= r.created_at
-        WHERE r.trx_id = $1`, [trxId]);
+        WHERE r.trx_id = $1 AND r.amount <> ALL($2::bigint[])`, [trxId, QUIZFLOW_PRICES]);
     if (change && sameNumber(change.payer, change.sender)) {
       const r = await approveChange(change.id, null, trxId);
       await audit(null, "booking.date_change_paid_by_sms", "Booking", r.booking.id,

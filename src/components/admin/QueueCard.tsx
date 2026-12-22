@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarDays, Clock, Phone, ShieldCheck, Users } from "l
 import { fmtDate, fmtDateTime, formatBDT, StatusBadge } from "@/components/admin/kit";
 import { FlowActions } from "@/components/admin/FlowActions";
 import type { Schemas } from "@/lib/client";
+import { QUIZFLOW_PRICES } from "@/lib/policy";
 
 type Item = Schemas["QueueItem"];
 
@@ -59,7 +60,9 @@ export function QueueCard({ it, onChanged }: { it: Item; onChanged: () => void }
           <p>TrxID <span className="select-all font-mono font-bold">{it.payment.trxId}</span></p>
           <p>From {it.payment.senderNumber} · {ago(it.payment.createdAt)}</p>
           {it.payment.sms && (
-            <p className="mt-2 border-t border-sky-200 pt-2">Not confirmed automatically. The {wallet(it.payment.sms.method)} SMS says {formatBDT(it.payment.sms.amount)} from {it.payment.sms.payer}, received {fmtDateTime(it.payment.sms.receivedAt)}.</p>
+            <p className="mt-2 border-t border-sky-200 pt-2">Not confirmed automatically. The {wallet(it.payment.sms.method)} SMS says {formatBDT(it.payment.sms.amount)} from {it.payment.sms.payer}, received {fmtDateTime(it.payment.sms.receivedAt)}.
+              {QUIZFLOW_PRICES.includes(it.payment.sms.amount) && " A QuizFlow plan costs the same, so check that this TrxID was not used there."}
+            </p>
           )}
         </div>
       )}

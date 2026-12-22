@@ -106,6 +106,14 @@ describe("automatic verification", () => {
     expect((await b.pay()).json().status).toBe("PAYMENT_SUBMITTED");
   });
 
+  it("leaves an amount that would also buy a QuizFlow plan to the host", async () => {
+    const b = await approved();
+    await query("UPDATE bookings SET total_amount = 1500, deposit_amount = 1500 WHERE id = $1", [b.id]);
+    await b.pay();
+    expect((await sms({ amount: "1,500.00" })).json()).toEqual({ payment: true, verified: false });
+    expect(await b.status()).toBe("PAYMENT_SUBMITTED");
+  });
+
   it("one SMS confirms one booking only", async () => {
     const [a, b] = [await approved(), await approved()];
     await sms();
