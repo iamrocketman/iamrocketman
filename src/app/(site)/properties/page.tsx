@@ -79,7 +79,7 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
         <p className="eyebrow">Short &amp; long stays · Uttara, Dhaka</p>
         <h1 className="mt-2 text-3xl font-extrabold md:text-5xl">Furnished apartments in Uttara</h1>
         <p className="mt-4 leading-relaxed text-charcoal/70">
-          Two calm, fully furnished apartments — a lakeside 3-bedroom in Sector 3 and a 2-bedroom in Sector 10 — both minutes from
+          Two calm, fully furnished apartments — a lakeside 3-bedroom in Sector 3 and a 3-bedroom in Sector 10 — both minutes from
           Hazrat Shahjalal International Airport. Compare prices in BDT, check live availability and book direct with the owner.
         </p>
         <p className="mt-3 text-sm text-slate">
