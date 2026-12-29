@@ -1,5 +1,6 @@
 import "server-only";
 import { query, queryOne, tx } from "../db";
+import { datesChanged } from "../cache";
 import { addDays, now, parseTz, rangesOverlap, todayIn } from "../dates";
 import { HELD_STATUSES } from "../booking/rules";
 import { lockPropertyCalendar } from "../booking/availability";
@@ -45,6 +46,7 @@ export async function syncCalendar(calendarId: string, trigger: string): Promise
   const startedAt = new Date();
   try {
     const r = await runSync(cal);
+    if (r.added || r.updated || r.removed) datesChanged();
     const parts = [`${r.count} event(s) in feed`];
     if (r.conflicts > 0) parts.push(`${r.conflicts} imported reservation(s) overlap confirmed direct bookings — review now`);
     parts.push(...r.warnings.slice(0, 3));

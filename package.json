@@ -12,6 +12,8 @@
     "gen:api": "openapi-typescript openapi.json -o src/lib/api-types.ts",
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "photos:export": "node --env-file-if-exists=.env.local scripts/export-photos.mjs",
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.mjs",
     "create-admin": "node --env-file-if-exists=.env.local scripts/create-admin.mjs",
     "vapid-keys": "node scripts/vapid-keys.mjs"

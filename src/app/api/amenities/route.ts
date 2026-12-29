@@ -1,6 +1,7 @@
 import { query } from "@/server/db";
 import { route } from "@/server/route";
-import { cached } from "@/server/cache";
+import { cached, orSaved } from "@/server/cache";
+import { savedAmenities } from "@/server/snapshot";
 
 const amenities = cached("amenities", () =>
   query(
@@ -10,4 +11,4 @@ const amenities = cached("amenities", () =>
   ),
 );
 
-export const GET = route(async () => amenities());
+export const GET = route(async () => orSaved<object[]>(amenities(), savedAmenities));

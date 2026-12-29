@@ -71,6 +71,8 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
   }
   if (guests) carry.set("guests", String(guests));
 
+  const datesUnknown = validDates && results.some((p) => p.availableForDates === undefined);
+
   return (
     <div className="container-page py-10 md:py-14">
       <header className="max-w-3xl">
@@ -81,7 +83,9 @@ export default async function PropertiesPage({ searchParams }: PageProps<"/prope
           Hazrat Shahjalal International Airport. Compare prices in BDT, check live availability and book direct with the owner.
         </p>
         <p className="mt-3 text-sm text-slate">
-          {validDates
+          {datesUnknown
+            ? "We can't check these dates right now. Please try again in a few minutes, or ask us on WhatsApp."
+            : validDates
             ? `Showing availability for ${formatDate(checkIn)} – ${formatDate(checkOut)}${guests ? ` · ${guests} guest${guests > 1 ? "s" : ""}` : ""}.`
             : "Choose dates to see which apartments are available."}
         </p>

@@ -33,20 +33,40 @@ function rangeIsFree(unavailable: Range[], a: ISODate, b: ISODate) {
   return !unavailable.some((r) => r.start < b && a < r.end);
 }
 
+// Fixed to Dhaka time, so the server and every visitor's phone print the same text.
+const dhaka = (iso: string) => new Date(Date.parse(iso) + 6 * 3_600_000).toISOString();
+const dhakaDay = (iso: string) => dhaka(iso).slice(0, 10);
+const dhakaTime = (iso: string) => dhaka(iso).slice(11, 16);
+
 export function BookingWidget({
   property: p,
-  unavailable: initialUnavailable,
-  today,
+  availability,
   initial,
   whatsappHref,
 }: {
   property: WidgetProperty;
-  unavailable: Range[];
-  today: ISODate;
+  availability: Schemas["AvailabilityDto"];
   initial?: { checkIn?: string; checkOut?: string; guests?: number };
   whatsappHref?: string | null;
 }) {
+  const initialUnavailable: Range[] = availability.unavailable;
+  const today: ISODate = availability.today;
   const [unavailable, setUnavailable] = useState(initialUnavailable);
+  // `known: false`: the booked dates could not be read, so no calendar is shown (never "all free").
+  const [dates, setDates] = useState({ known: availability.known, stale: availability.stale, checkedAt: availability.checkedAt });
+  const [checking, setChecking] = useState(false);
+  async function checkDates() {
+    setChecking(true);
+    try {
+      const a = await api<Schemas["AvailabilityDto"]>(`/api/properties/${encodeURIComponent(p.slug)}/availability`);
+      if (a.known) setUnavailable(a.unavailable);
+      setDates((d) => (a.known || !d.known ? { known: a.known, stale: a.stale, checkedAt: a.checkedAt } : d));
+    } catch {
+      // still unreachable: the message stays
+    } finally {
+      setChecking(false);
+    }
+  }
   const validInitial =
     isValidISODate(initial?.checkIn) && isValidISODate(initial?.checkOut) && initial!.checkIn! >= today && initial!.checkOut! > initial!.checkIn! &&
     rangeIsFree(initialUnavailable, initial!.checkIn!, initial!.checkOut!);
@@ -204,8 +224,28 @@ export function BookingWidget({
             </a>
           )}
         </div>
+      ) : !dates.known ? (
+        <div className="mt-4 space-y-3 text-sm text-charcoal/75" role="status">
+          <p className="rounded-xl bg-amber-50 p-4 text-amber-900">
+            <strong>We can&apos;t show the free dates right now.</strong> Please check again in a few minutes{whatsappHref ? ", or ask us on WhatsApp which dates are free" : ""}.
+          </p>
+          <button type="button" onClick={checkDates} disabled={checking} className="btn btn-dark w-full">
+            {checking ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarDays className="size-4" aria-hidden />} Check dates again
+          </button>
+          {whatsappHref && (
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">
+              <MessageCircle className="size-4" /> Ask on WhatsApp
+            </a>
+          )}
+        </div>
       ) : (
         <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
+          {dates.stale && dates.checkedAt && (
+            <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900" role="status">
+              Dates last updated {formatDate(dhakaDay(dates.checkedAt), { day: "numeric", month: "short" })}, {formatTime(dhakaTime(dates.checkedAt))}. We check them again before confirming.{" "}
+              <button type="button" onClick={checkDates} disabled={checking} className="font-semibold underline">{checking ? "Checking…" : "Update"}</button>
+            </p>
+          )}
           <input type="hidden" name="propertyId" value={p.id} />
           <input type="hidden" name="checkIn" value={checkIn ?? ""} />
           <input type="hidden" name="checkOut" value={checkOut ?? ""} />

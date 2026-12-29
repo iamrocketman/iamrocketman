@@ -59,9 +59,20 @@ export function toApiError(e: unknown): ApiError {
   if (code === "23P01") return new ApiError(409, "DATES_UNAVAILABLE", "Those dates overlap a confirmed booking");
   if (code === "23505") return new ApiError(409, "DUPLICATE", "A record with that value already exists");
   if (code === "23503") return new ApiError(409, "IN_USE", "This record is referenced by other data");
+  if (databaseDown(e)) {
+    console.error("database unavailable:", typeof code === "string" ? code : "", e instanceof Error ? e.message : String(e));
+    return new ApiError(503, "UNAVAILABLE", "Our booking system can't be reached right now. Please try again in a few minutes, or message us on WhatsApp.");
+  }
   // Log the message only (no parameters or connection strings).
   console.error("internal error:", typeof code === "string" ? `sqlstate ${code}` : "", e instanceof Error ? e.message : String(e));
   return new ApiError(500, "INTERNAL", "Something went wrong. Please try again.");
+}
+
+/** The database refused or dropped the connection (quota used up, too many connections, restarting, network). */
+export function databaseDown(e: unknown): boolean {
+  const code = String((e as { code?: unknown })?.code ?? "");
+  if (/^(08|53|57P)/.test(code) || ["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "ETIMEDOUT", "EPIPE"].includes(code)) return true;
+  return e instanceof Error && /timeout exceeded when trying to connect|connection terminated/i.test(e.message);
 }
 
 /** Collects per-field validation messages; the first message for a field wins. */

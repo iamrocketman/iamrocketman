@@ -2,7 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { ApiError, toApiError } from "./errors";
 import { csrfCheck } from "./security";
-import { catalogChanged } from "./cache";
+import { catalogChanged, datesChanged } from "./cache";
 import { allow } from "./throttle";
 import { config } from "./env";
 
@@ -30,7 +30,12 @@ export function route<P = Record<string, never>>(fn: (req: Request, params: P) =
       const out = await fn(req, await ctx.params);
       res = out instanceof Response ? out : Response.json(out ?? null);
       // An admin change (apartment, photos, reviews, settings...) may touch what the public pages show.
-      if (req.method !== "GET" && res.ok && new URL(req.url).pathname.startsWith("/api/admin/")) catalogChanged();
+      if (req.method !== "GET" && res.ok) {
+        const { pathname } = new URL(req.url);
+        if (pathname.startsWith("/api/admin/")) catalogChanged();
+        // Bookings, payments, cancellations, date changes and blocks all move the booked dates.
+        datesChanged();
+      }
     } catch (e) {
       const err = toApiError(e);
       res = Response.json(err.body(), { status: err.status });

@@ -1,6 +1,7 @@
 import { queryOne } from "@/server/db";
 import { route } from "@/server/route";
-import { cached } from "@/server/cache";
+import { cached, orSaved } from "@/server/cache";
+import { savedSettings } from "@/server/snapshot";
 
 const settings = cached("settings", () =>
   queryOne(
@@ -9,4 +10,4 @@ const settings = cached("settings", () =>
   ),
 );
 
-export const GET = route(async () => settings());
+export const GET = route(async () => orSaved<object | null>(settings(), savedSettings));

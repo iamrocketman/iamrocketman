@@ -169,6 +169,9 @@ describe("image loader", () => {
   it("asks our own image route for each width and leaves other URLs alone", async () => {
     const load = (await import("@/lib/image-loader")).default;
     expect(load({ src: "/api/images/abc", width: 640 })).toBe("/api/images/abc?w=640");
+    // Exported photos: the smallest ready-made file that is wide enough.
+    const photo = "/photos/03cfd0d6-e06d-46db-bd36-d922760f3570";
+    expect([64, 384, 640, 1080, 3840].map((width) => load({ src: `${photo}-1920.webp`, width }))).toEqual([384, 384, 828, 1920, 1920].map((w) => `${photo}-${w}.webp`));
     expect(load({ src: "/brand/logo.svg", width: 128 })).toBe("/brand/logo.svg?w=128");
     expect(load({ src: "data:image/png;base64,xx", width: 64 })).toBe("data:image/png;base64,xx");
     expect(load({ src: "https://example.com/a.jpg", width: 64 })).toBe("https://example.com/a.jpg");

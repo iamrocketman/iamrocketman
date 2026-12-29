@@ -1,0 +1,951 @@
+{
+ "takenAt": "2026-12-29T06:52:33.653Z",
+ "properties": [
+  {
+   "id": "48846fdf-69b3-446e-bcbd-92b4e8b8b859",
+   "slug": "dollevera-sector-3",
+   "name": "Dollevera, Sector 3",
+   "isPlaceholder": false,
+   "summary": "3-bedroom, 3-bathroom apartment beside the lake in Sector 3, Uttara, for up to 6 guests: PS4 and Netflix, full kitchen, green balconies and free parking, 5 minutes from the airport.",
+   "description": "A bright 3rd-floor apartment (lift available) in Sector 3, Uttara, beside the lake and a tree-lined walking path. It sleeps up to 6 guests.\n\n• 3 bedrooms with air conditioning; two have a desk for work\n• 3 bathrooms\n• Living room with sofas and a smart TV (Netflix, YouTube)\n• PlayStation 4 with games\n• Dining area\n• Kitchen with breakfast bar, gas stove, microwave and a large side-by-side refrigerator\n• Balconies with green views, one set up with a desk chair and bean bag\n• Free parking in the building's garage\n\nGetting around\n• Hazrat Shahjalal International Airport: about 5 minutes by car (3 km)\n• La Mirchi Eatery & Cafe: 30 seconds' walk\n• La Bamba Restaurant: 1 minute's walk\n• Kavazo Bakery & Patisserie: 3 minutes' walk\n• Seoul Mart (Korean, Chinese and Japanese groceries): 5 minutes' walk\n• Meena Bazar and Agora supermarkets: 8 minutes' walk",
+   "area": "Uttara",
+   "city": "Dhaka",
+   "approxLocation": "Road 20, Sector 3, Uttara, Dhaka",
+   "latitude": null,
+   "longitude": null,
+   "bedrooms": 3,
+   "beds": 3,
+   "bathrooms": 3,
+   "maxGuests": 6,
+   "sizeSqft": 1800,
+   "nightlyPrice": 5500,
+   "cleaningFee": 0,
+   "currency": "BDT",
+   "minNights": 1,
+   "maxNights": 30,
+   "checkInTime": "13:00",
+   "checkOutTime": "11:00",
+   "houseRules": [
+    "No smoking inside the apartment",
+    "No parties or events",
+    "Please respect neighbours: quiet hours 10 PM – 7 AM"
+   ],
+   "isFeatured": true,
+   "images": [
+    {
+     "id": "dfe9d265-c681-4a4a-aaea-8f286b08dd1c",
+     "url": "/api/images/dfe9d265-c681-4a4a-aaea-8f286b08dd1c",
+     "alt": "Living room with sofas",
+     "sortOrder": 0
+    },
+    {
+     "id": "ffdf9964-c64a-423d-995d-03435d75cef5",
+     "url": "/api/images/ffdf9964-c64a-423d-995d-03435d75cef5",
+     "alt": "Living room with smart TV",
+     "sortOrder": 1
+    },
+    {
+     "id": "663e97c0-888e-4095-8e2b-a42607244774",
+     "url": "/api/images/663e97c0-888e-4095-8e2b-a42607244774",
+     "alt": "Lounge with stone feature wall",
+     "sortOrder": 2
+    },
+    {
+     "id": "64de0f5e-b35d-4c09-a047-ec215830b696",
+     "url": "/api/images/64de0f5e-b35d-4c09-a047-ec215830b696",
+     "alt": "Lounge sofa",
+     "sortOrder": 3
+    },
+    {
+     "id": "ecb93d7d-2846-4763-b9b0-3300e46ada0f",
+     "url": "/api/images/ecb93d7d-2846-4763-b9b0-3300e46ada0f",
+     "alt": "Living room lights",
+     "sortOrder": 4
+    },
+    {
+     "id": "54d993fa-c041-4a31-b873-16605df83753",
+     "url": "/api/images/54d993fa-c041-4a31-b873-16605df83753",
+     "alt": "Sitting corner",
+     "sortOrder": 5
+    },
+    {
+     "id": "8f81c178-8d0d-4bce-9354-5368835ba481",
+     "url": "/api/images/8f81c178-8d0d-4bce-9354-5368835ba481",
+     "alt": "Dining area",
+     "sortOrder": 6
+    },
+    {
+     "id": "dca1a82f-2157-478d-91ee-04bcb92b5f76",
+     "url": "/api/images/dca1a82f-2157-478d-91ee-04bcb92b5f76",
+     "alt": "Master bedroom",
+     "sortOrder": 7
+    },
+    {
+     "id": "5a9d72fb-babf-4a0d-baec-5c7de643377c",
+     "url": "/api/images/5a9d72fb-babf-4a0d-baec-5c7de643377c",
+     "alt": "Master bedroom with TV",
+     "sortOrder": 8
+    },
+    {
+     "id": "191f3147-5d71-4188-882d-1fdd0e306d66",
+     "url": "/api/images/191f3147-5d71-4188-882d-1fdd0e306d66",
+     "alt": "Master bedroom, another view",
+     "sortOrder": 9
+    },
+    {
+     "id": "2306a5a4-4452-4bf0-993b-30c69a31c3c9",
+     "url": "/api/images/2306a5a4-4452-4bf0-993b-30c69a31c3c9",
+     "alt": "Second bedroom",
+     "sortOrder": 10
+    },
+    {
+     "id": "0cfc2326-bba3-4de5-b0fd-5793b5f929fe",
+     "url": "/api/images/0cfc2326-bba3-4de5-b0fd-5793b5f929fe",
+     "alt": "Bedroom with desk and wardrobe",
+     "sortOrder": 11
+    },
+    {
+     "id": "ae1a9fab-41b6-4ec2-ad57-62bc96eccf19",
+     "url": "/api/images/ae1a9fab-41b6-4ec2-ad57-62bc96eccf19",
+     "alt": "Bedroom with work desk",
+     "sortOrder": 12
+    },
+    {
+     "id": "939f13dc-9b1c-408c-80e9-259f096a91e9",
+     "url": "/api/images/939f13dc-9b1c-408c-80e9-259f096a91e9",
+     "alt": "Kitchen with breakfast bar",
+     "sortOrder": 13
+    },
+    {
+     "id": "0c53126f-c3d2-44c7-b558-5fd3c692e8cf",
+     "url": "/api/images/0c53126f-c3d2-44c7-b558-5fd3c692e8cf",
+     "alt": "Kitchen with gas stove",
+     "sortOrder": 14
+    },
+    {
+     "id": "3df3f1d1-7bdc-46ff-aa14-496dd838b4f2",
+     "url": "/api/images/3df3f1d1-7bdc-46ff-aa14-496dd838b4f2",
+     "alt": "Refrigerator and microwave beside the dining area",
+     "sortOrder": 15
+    },
+    {
+     "id": "0eb7e129-d2ba-4d19-afb5-1f3b27b67326",
+     "url": "/api/images/0eb7e129-d2ba-4d19-afb5-1f3b27b67326",
+     "alt": "Refrigerator",
+     "sortOrder": 16
+    },
+    {
+     "id": "e69876f5-3250-4b97-aa05-b33efdcbbbaf",
+     "url": "/api/images/e69876f5-3250-4b97-aa05-b33efdcbbbaf",
+     "alt": "Kitchen cabinets",
+     "sortOrder": 17
+    },
+    {
+     "id": "ab05c31c-6471-4639-930f-453a6c5630c1",
+     "url": "/api/images/ab05c31c-6471-4639-930f-453a6c5630c1",
+     "alt": "Kitchen crockery",
+     "sortOrder": 18
+    },
+    {
+     "id": "823f2cb1-7f0a-4e5a-b4ce-9cbf15eb1aba",
+     "url": "/api/images/823f2cb1-7f0a-4e5a-b4ce-9cbf15eb1aba",
+     "alt": "Gas stove",
+     "sortOrder": 19
+    },
+    {
+     "id": "8369aff7-5c9e-4e1d-b677-4738680d4eee",
+     "url": "/api/images/8369aff7-5c9e-4e1d-b677-4738680d4eee",
+     "alt": "Bathroom with stone basin",
+     "sortOrder": 20
+    },
+    {
+     "id": "9dc238a6-9887-4b68-8566-2d5348c9c803",
+     "url": "/api/images/9dc238a6-9887-4b68-8566-2d5348c9c803",
+     "alt": "Bathroom basin",
+     "sortOrder": 21
+    },
+    {
+     "id": "665687ad-cffc-4db7-b18a-7f7c84e98cd0",
+     "url": "/api/images/665687ad-cffc-4db7-b18a-7f7c84e98cd0",
+     "alt": "Bathroom",
+     "sortOrder": 22
+    },
+    {
+     "id": "4e8fee5e-4492-453b-90da-d89b0cbadeaa",
+     "url": "/api/images/4e8fee5e-4492-453b-90da-d89b0cbadeaa",
+     "alt": "Balcony with green view",
+     "sortOrder": 23
+    },
+    {
+     "id": "f6248354-47bd-442d-a81a-584a61d9bb12",
+     "url": "/api/images/f6248354-47bd-442d-a81a-584a61d9bb12",
+     "alt": "Balcony with desk chair and bean bag",
+     "sortOrder": 24
+    },
+    {
+     "id": "f213ada3-913f-42fa-8715-43891f663858",
+     "url": "/api/images/f213ada3-913f-42fa-8715-43891f663858",
+     "alt": "Smart TV with Netflix and PS4",
+     "sortOrder": 25
+    },
+    {
+     "id": "4ed1a442-f873-412a-bdad-6d4b53d4b1ef",
+     "url": "/api/images/4ed1a442-f873-412a-bdad-6d4b53d4b1ef",
+     "alt": "PS4 games",
+     "sortOrder": 26
+    },
+    {
+     "id": "b99ee216-bdfa-4d39-a7be-13569329f43f",
+     "url": "/api/images/b99ee216-bdfa-4d39-a7be-13569329f43f",
+     "alt": "Hallway to the kitchen",
+     "sortOrder": 27
+    },
+    {
+     "id": "bcc7edaf-9bf3-429e-82b5-86af1a676f4b",
+     "url": "/api/images/bcc7edaf-9bf3-429e-82b5-86af1a676f4b",
+     "alt": "Stone feature wall",
+     "sortOrder": 28
+    },
+    {
+     "id": "d05901ab-5840-4a29-bee3-c2413c6d01e2",
+     "url": "/api/images/d05901ab-5840-4a29-bee3-c2413c6d01e2",
+     "alt": "Glass mosaic detail",
+     "sortOrder": 29
+    },
+    {
+     "id": "03cfd0d6-e06d-46db-bd36-d922760f3570",
+     "url": "/api/images/03cfd0d6-e06d-46db-bd36-d922760f3570",
+     "alt": "View from the balcony",
+     "sortOrder": 30
+    },
+    {
+     "id": "1e46ae95-7be8-446a-b8d2-36c4e98a920e",
+     "url": "/api/images/1e46ae95-7be8-446a-b8d2-36c4e98a920e",
+     "alt": "The building",
+     "sortOrder": 31
+    },
+    {
+     "id": "930d0676-7d49-426f-98d1-67969c7abc85",
+     "url": "/api/images/930d0676-7d49-426f-98d1-67969c7abc85",
+     "alt": "Lake nearby",
+     "sortOrder": 32
+    },
+    {
+     "id": "a70910c2-c34f-44fd-a915-d8206032154b",
+     "url": "/api/images/a70910c2-c34f-44fd-a915-d8206032154b",
+     "alt": "Lake view from the street",
+     "sortOrder": 33
+    },
+    {
+     "id": "f9576514-0e58-4ac5-9c1d-0b6d5bc8b746",
+     "url": "/api/images/f9576514-0e58-4ac5-9c1d-0b6d5bc8b746",
+     "alt": "Walking path by the lake",
+     "sortOrder": 34
+    },
+    {
+     "id": "32fcd314-f388-4568-9c75-38621f569eef",
+     "url": "/api/images/32fcd314-f388-4568-9c75-38621f569eef",
+     "alt": "Free parking in the garage",
+     "sortOrder": 35
+    },
+    {
+     "id": "9fa363c2-b623-455b-aeb8-85c6e53ce25e",
+     "url": "/api/images/9fa363c2-b623-455b-aeb8-85c6e53ce25e",
+     "alt": "About 5 minutes from the airport",
+     "sortOrder": 36
+    },
+    {
+     "id": "be462b35-4013-4f35-a2ee-a28227c150ad",
+     "url": "/api/images/be462b35-4013-4f35-a2ee-a28227c150ad",
+     "alt": "La Mirchi cafe, 30 seconds' walk",
+     "sortOrder": 37
+    },
+    {
+     "id": "b2a17e6f-a51f-42b6-bb3b-be130f224c43",
+     "url": "/api/images/b2a17e6f-a51f-42b6-bb3b-be130f224c43",
+     "alt": "La Bamba restaurant, 1 minute's walk",
+     "sortOrder": 38
+    },
+    {
+     "id": "301f983a-513d-4aa6-bc47-575f04986797",
+     "url": "/api/images/301f983a-513d-4aa6-bc47-575f04986797",
+     "alt": "Kavazo bakery, 3 minutes' walk",
+     "sortOrder": 39
+    },
+    {
+     "id": "ed9a1676-eab6-42f0-82ad-68438aa82bdb",
+     "url": "/api/images/ed9a1676-eab6-42f0-82ad-68438aa82bdb",
+     "alt": "Seoul Mart, 5 minutes' walk",
+     "sortOrder": 40
+    },
+    {
+     "id": "f8c6f231-e99d-402d-8214-ccb668d4adad",
+     "url": "/api/images/f8c6f231-e99d-402d-8214-ccb668d4adad",
+     "alt": "Meena Bazar and Agora, 8 minutes' walk",
+     "sortOrder": 41
+    }
+   ],
+   "amenities": [
+    {
+     "id": "5d2c9199-6dac-47e8-af3c-9254919998e1",
+     "key": "wifi",
+     "name": "Wi-Fi",
+     "icon": "Wifi",
+     "category": "Essentials"
+    },
+    {
+     "id": "4d4abd59-923f-48c1-b4e4-de9801398412",
+     "key": "ac",
+     "name": "Air conditioning",
+     "icon": "AirVent",
+     "category": "Essentials"
+    },
+    {
+     "id": "dae26e2d-d666-4d38-94f7-3538923faf61",
+     "key": "kitchen",
+     "name": "Kitchen",
+     "icon": "CookingPot",
+     "category": "Kitchen"
+    },
+    {
+     "id": "b6f91f51-aa7b-41f3-9ae0-456c47314c7f",
+     "key": "fridge",
+     "name": "Refrigerator",
+     "icon": "Refrigerator",
+     "category": "Kitchen"
+    },
+    {
+     "id": "1811eb89-3350-4e7b-b40f-6544d62c642b",
+     "key": "microwave",
+     "name": "Microwave",
+     "icon": "Microwave",
+     "category": "Kitchen"
+    },
+    {
+     "id": "6afe0255-3b74-4e73-a129-288068bace00",
+     "key": "washer",
+     "name": "Washing machine",
+     "icon": "WashingMachine",
+     "category": "Essentials"
+    },
+    {
+     "id": "9abc07c3-0842-445c-b76c-c931931f309a",
+     "key": "tv",
+     "name": "TV",
+     "icon": "Tv",
+     "category": "Entertainment"
+    },
+    {
+     "id": "3b901179-1660-49a1-81e5-033ebb4a5f92",
+     "key": "hot-water",
+     "name": "Hot water",
+     "icon": "ShowerHead",
+     "category": "Bathroom"
+    },
+    {
+     "id": "08ad9544-7a77-4e31-af0f-d0365e368899",
+     "key": "generator",
+     "name": "Generator / power backup",
+     "icon": "Zap",
+     "category": "Building"
+    },
+    {
+     "id": "10de93d9-1a15-41cc-aef3-d038a4f5c4b5",
+     "key": "lift",
+     "name": "Lift",
+     "icon": "ArrowUpDown",
+     "category": "Building"
+    },
+    {
+     "id": "e3b5acb5-07b9-4e25-a3df-f395f8b8382e",
+     "key": "parking",
+     "name": "Parking",
+     "icon": "Car",
+     "category": "Building"
+    },
+    {
+     "id": "b11ed7a1-0b51-4b23-97fc-29d30a4ae5bb",
+     "key": "security",
+     "name": "24/7 security",
+     "icon": "ShieldCheck",
+     "category": "Building"
+    },
+    {
+     "id": "e8bc7925-691a-4261-a3e6-412aff41efcf",
+     "key": "cctv",
+     "name": "CCTV in common areas",
+     "icon": "Cctv",
+     "category": "Building"
+    },
+    {
+     "id": "535b0a82-c700-4676-88c7-b456ec142f46",
+     "key": "workspace",
+     "name": "Dedicated workspace",
+     "icon": "Laptop",
+     "category": "Essentials"
+    },
+    {
+     "id": "d393c386-aff1-4b6f-808e-16526375c8ba",
+     "key": "balcony",
+     "name": "Balcony",
+     "icon": "Fence",
+     "category": "Outdoor"
+    },
+    {
+     "id": "dac0f0b4-083e-46d8-88ba-f338b29c34f2",
+     "key": "family",
+     "name": "Family friendly",
+     "icon": "Baby",
+     "category": "General"
+    },
+    {
+     "id": "70565ac9-5515-48bb-818a-6699faa2e65e",
+     "key": "self-checkin",
+     "name": "Self check-in",
+     "icon": "KeyRound",
+     "category": "General"
+    },
+    {
+     "id": "a4835760-6a19-43de-b4bd-c144706a9dfd",
+     "key": "drinking-water-purifier-hot-cold",
+     "name": "Drinking water purifier (hot & cold)",
+     "icon": "Check",
+     "category": "Kitchen"
+    },
+    {
+     "id": "487fe0ab-775e-4cfb-8a8d-9e0c6208c46e",
+     "key": "playstation-4-with-games",
+     "name": "PlayStation 4 with games",
+     "icon": "Gamepad2",
+     "category": "Entertainment"
+    }
+   ]
+  },
+  {
+   "id": "1b8858d8-c2f9-4139-9a37-187ab3e6f0dd",
+   "slug": "uttara-apartment-2",
+   "name": "Floretta Apartments, Sector 10",
+   "isPlaceholder": false,
+   "summary": "Spacious 3-bedroom, 3-bathroom family apartment in Uttara for up to 6 guests, with living room, dining area, full kitchen and 24/7 CCTV.",
+   "description": "A spacious furnished apartment in Uttara, Dhaka, sleeping up to 6 guests.\n\n• 3 bedrooms — the master bedroom and the middle bedroom each have an attached bathroom\n• 3 bathrooms in total (one with a bathtub)\n• Living room with sofas and a smart TV (Netflix / YouTube)\n• Separate dining area\n• Kitchen with gas stove, cooker hood, microwave oven and a large side-by-side refrigerator\n• Air conditioning\n• Drinking water purifier (hot & cold)\n• 24/7 CCTV\n\nA green jogging and walking path runs right in front of the building.",
+   "area": "Uttara",
+   "city": "Dhaka",
+   "approxLocation": "House 1, Road 1A, Sector 10, Uttara, Dhaka, Bangladesh",
+   "latitude": 23.879215,
+   "longitude": 90.387773,
+   "bedrooms": 3,
+   "beds": 3,
+   "bathrooms": 3,
+   "maxGuests": 5,
+   "sizeSqft": 1200,
+   "nightlyPrice": 4000,
+   "cleaningFee": 0,
+   "currency": "BDT",
+   "minNights": 1,
+   "maxNights": 30,
+   "checkInTime": "13:00",
+   "checkOutTime": "11:00",
+   "houseRules": [
+    "No smoking inside the apartment",
+    "No parties or events",
+    "Please respect neighbours: quiet hours 10 PM – 7 AM"
+   ],
+   "isFeatured": true,
+   "images": [
+    {
+     "id": "3a6d0208-592d-41fd-9870-6f65f9c51716",
+     "url": "/api/images/3a6d0208-592d-41fd-9870-6f65f9c51716",
+     "alt": "Living room with sofas and smart TV",
+     "sortOrder": 0
+    },
+    {
+     "id": "9c02f3e6-d969-41ec-83cc-b29164fd3b14",
+     "url": "/api/images/9c02f3e6-d969-41ec-83cc-b29164fd3b14",
+     "alt": "Living room seating area",
+     "sortOrder": 1
+    },
+    {
+     "id": "0c123328-35c4-4b29-9905-1446a593e392",
+     "url": "/api/images/0c123328-35c4-4b29-9905-1446a593e392",
+     "alt": "Armchairs in the living room",
+     "sortOrder": 2
+    },
+    {
+     "id": "dbcc0ea7-1c01-4ba7-9fbc-3bf8c5162b95",
+     "url": "/api/images/dbcc0ea7-1c01-4ba7-9fbc-3bf8c5162b95",
+     "alt": "Smart TV with Netflix and YouTube",
+     "sortOrder": 3
+    },
+    {
+     "id": "5afd567d-61d3-4b34-88f1-100cb4e5d995",
+     "url": "/api/images/5afd567d-61d3-4b34-88f1-100cb4e5d995",
+     "alt": "Dining area",
+     "sortOrder": 4
+    },
+    {
+     "id": "9188be2b-285b-4128-b117-190d582b2aaa",
+     "url": "/api/images/9188be2b-285b-4128-b117-190d582b2aaa",
+     "alt": "Dining area and refrigerator",
+     "sortOrder": 5
+    },
+    {
+     "id": "7eab4211-c646-46cf-96f8-b9f3f57e88d7",
+     "url": "/api/images/7eab4211-c646-46cf-96f8-b9f3f57e88d7",
+     "alt": "Master bedroom with double bed, wardrobe and air conditioning",
+     "sortOrder": 6
+    },
+    {
+     "id": "ea8c87cc-c643-4f90-ac82-b8657d98c293",
+     "url": "/api/images/ea8c87cc-c643-4f90-ac82-b8657d98c293",
+     "alt": "Master bedroom",
+     "sortOrder": 7
+    },
+    {
+     "id": "c153c818-3fb2-41bd-8c3a-03bc4058842e",
+     "url": "/api/images/c153c818-3fb2-41bd-8c3a-03bc4058842e",
+     "alt": "Bedroom with built-in wardrobe and air conditioning",
+     "sortOrder": 8
+    },
+    {
+     "id": "eff44406-3bb5-4ea0-a8cb-0f57ba5a669b",
+     "url": "/api/images/eff44406-3bb5-4ea0-a8cb-0f57ba5a669b",
+     "alt": "Bedroom",
+     "sortOrder": 9
+    },
+    {
+     "id": "21bd2bb0-229b-4014-b5bb-8e3117d1320f",
+     "url": "/api/images/21bd2bb0-229b-4014-b5bb-8e3117d1320f",
+     "alt": "Bedroom",
+     "sortOrder": 10
+    },
+    {
+     "id": "f265de77-fb0f-4616-980d-bad0c14d9eb1",
+     "url": "/api/images/f265de77-fb0f-4616-980d-bad0c14d9eb1",
+     "alt": "Bedroom with ironing board",
+     "sortOrder": 11
+    },
+    {
+     "id": "b254e56f-f95a-47bf-b3bc-74810a59134a",
+     "url": "/api/images/b254e56f-f95a-47bf-b3bc-74810a59134a",
+     "alt": "Kitchen",
+     "sortOrder": 12
+    },
+    {
+     "id": "5c128006-866a-4f6b-9a9e-757b6c839263",
+     "url": "/api/images/5c128006-866a-4f6b-9a9e-757b6c839263",
+     "alt": "Gas stove",
+     "sortOrder": 13
+    },
+    {
+     "id": "2d939086-2810-4176-8d1f-8371e49d9850",
+     "url": "/api/images/2d939086-2810-4176-8d1f-8371e49d9850",
+     "alt": "Cooker hood",
+     "sortOrder": 14
+    },
+    {
+     "id": "e3f04784-bf61-40d7-afbc-e4632aefd8a3",
+     "url": "/api/images/e3f04784-bf61-40d7-afbc-e4632aefd8a3",
+     "alt": "Microwave oven",
+     "sortOrder": 15
+    },
+    {
+     "id": "136de6c0-e3da-4a84-8270-f6ddeb278d69",
+     "url": "/api/images/136de6c0-e3da-4a84-8270-f6ddeb278d69",
+     "alt": "Side-by-side refrigerator",
+     "sortOrder": 16
+    },
+    {
+     "id": "efa157fd-df04-4e9d-b002-0cf82cb2340c",
+     "url": "/api/images/efa157fd-df04-4e9d-b002-0cf82cb2340c",
+     "alt": "View from the window",
+     "sortOrder": 17
+    },
+    {
+     "id": "5d88e590-813e-4df5-84ca-eef9b83dd6ed",
+     "url": "/api/images/5d88e590-813e-4df5-84ca-eef9b83dd6ed",
+     "alt": "Bathroom with bathtub",
+     "sortOrder": 18
+    },
+    {
+     "id": "e4c2548f-abf8-4cec-accd-af99e06a798e",
+     "url": "/api/images/e4c2548f-abf8-4cec-accd-af99e06a798e",
+     "alt": "Bathroom",
+     "sortOrder": 19
+    },
+    {
+     "id": "5c7bc17b-0ad5-47be-b89c-42f85f188812",
+     "url": "/api/images/5c7bc17b-0ad5-47be-b89c-42f85f188812",
+     "alt": "Bathroom vanity",
+     "sortOrder": 20
+    },
+    {
+     "id": "69d9a5dd-447b-4e1f-8d60-9860cf49327f",
+     "url": "/api/images/69d9a5dd-447b-4e1f-8d60-9860cf49327f",
+     "alt": "Bathroom",
+     "sortOrder": 21
+    },
+    {
+     "id": "aac0e94e-4b29-406b-9aaf-312ec6255c1b",
+     "url": "/api/images/aac0e94e-4b29-406b-9aaf-312ec6255c1b",
+     "alt": "Bathroom",
+     "sortOrder": 22
+    },
+    {
+     "id": "6f310b45-19ee-4a6a-9cfd-bacab32ec674",
+     "url": "/api/images/6f310b45-19ee-4a6a-9cfd-bacab32ec674",
+     "alt": "Bathroom wash basin",
+     "sortOrder": 23
+    },
+    {
+     "id": "2f6504d5-514b-4374-aa34-69c48022726c",
+     "url": "/api/images/2f6504d5-514b-4374-aa34-69c48022726c",
+     "alt": "Built-in shelves and storage",
+     "sortOrder": 24
+    },
+    {
+     "id": "32420387-6aeb-4f65-85e8-712d3deecf35",
+     "url": "/api/images/32420387-6aeb-4f65-85e8-712d3deecf35",
+     "alt": "Drinking water filter",
+     "sortOrder": 25
+    },
+    {
+     "id": "fd9ef732-a8f2-4409-868c-e7590a94e859",
+     "url": "/api/images/fd9ef732-a8f2-4409-868c-e7590a94e859",
+     "alt": "Apartment building exterior",
+     "sortOrder": 26
+    },
+    {
+     "id": "e706b09e-95f2-4fb4-9904-1380e3a504b9",
+     "url": "/api/images/e706b09e-95f2-4fb4-9904-1380e3a504b9",
+     "alt": "Jogging and walking path in front of the apartment",
+     "sortOrder": 27
+    }
+   ],
+   "amenities": [
+    {
+     "id": "4d4abd59-923f-48c1-b4e4-de9801398412",
+     "key": "ac",
+     "name": "Air conditioning",
+     "icon": "AirVent",
+     "category": "Essentials"
+    },
+    {
+     "id": "dae26e2d-d666-4d38-94f7-3538923faf61",
+     "key": "kitchen",
+     "name": "Kitchen",
+     "icon": "CookingPot",
+     "category": "Kitchen"
+    },
+    {
+     "id": "b6f91f51-aa7b-41f3-9ae0-456c47314c7f",
+     "key": "fridge",
+     "name": "Refrigerator",
+     "icon": "Refrigerator",
+     "category": "Kitchen"
+    },
+    {
+     "id": "1811eb89-3350-4e7b-b40f-6544d62c642b",
+     "key": "microwave",
+     "name": "Microwave",
+     "icon": "Microwave",
+     "category": "Kitchen"
+    },
+    {
+     "id": "9abc07c3-0842-445c-b76c-c931931f309a",
+     "key": "tv",
+     "name": "TV",
+     "icon": "Tv",
+     "category": "Entertainment"
+    },
+    {
+     "id": "3b901179-1660-49a1-81e5-033ebb4a5f92",
+     "key": "hot-water",
+     "name": "Hot water",
+     "icon": "ShowerHead",
+     "category": "Bathroom"
+    },
+    {
+     "id": "08ad9544-7a77-4e31-af0f-d0365e368899",
+     "key": "generator",
+     "name": "Generator / power backup",
+     "icon": "Zap",
+     "category": "Building"
+    },
+    {
+     "id": "10de93d9-1a15-41cc-aef3-d038a4f5c4b5",
+     "key": "lift",
+     "name": "Lift",
+     "icon": "ArrowUpDown",
+     "category": "Building"
+    },
+    {
+     "id": "e3b5acb5-07b9-4e25-a3df-f395f8b8382e",
+     "key": "parking",
+     "name": "Parking",
+     "icon": "Car",
+     "category": "Building"
+    },
+    {
+     "id": "b11ed7a1-0b51-4b23-97fc-29d30a4ae5bb",
+     "key": "security",
+     "name": "24/7 security",
+     "icon": "ShieldCheck",
+     "category": "Building"
+    },
+    {
+     "id": "e8bc7925-691a-4261-a3e6-412aff41efcf",
+     "key": "cctv",
+     "name": "CCTV in common areas",
+     "icon": "Cctv",
+     "category": "Building"
+    },
+    {
+     "id": "535b0a82-c700-4676-88c7-b456ec142f46",
+     "key": "workspace",
+     "name": "Dedicated workspace",
+     "icon": "Laptop",
+     "category": "Essentials"
+    },
+    {
+     "id": "0bc8fb47-2d1f-4279-9cc0-81b2e2e266b8",
+     "key": "iron",
+     "name": "Iron",
+     "icon": "Shirt",
+     "category": "Essentials"
+    },
+    {
+     "id": "176ca262-bb7e-44a4-aa52-f377babe7ded",
+     "key": "toiletries",
+     "name": "Basic toiletries",
+     "icon": "SprayCan",
+     "category": "Bathroom"
+    },
+    {
+     "id": "dac0f0b4-083e-46d8-88ba-f338b29c34f2",
+     "key": "family",
+     "name": "Family friendly",
+     "icon": "Baby",
+     "category": "General"
+    },
+    {
+     "id": "70565ac9-5515-48bb-818a-6699faa2e65e",
+     "key": "self-checkin",
+     "name": "Self check-in",
+     "icon": "KeyRound",
+     "category": "General"
+    },
+    {
+     "id": "a4835760-6a19-43de-b4bd-c144706a9dfd",
+     "key": "drinking-water-purifier-hot-cold",
+     "name": "Drinking water purifier (hot & cold)",
+     "icon": "Check",
+     "category": "Kitchen"
+    }
+   ]
+  }
+ ],
+ "reviews": [
+  {
+   "id": "55849cbe-6869-4a6f-8433-cfcabe958ff7",
+   "guestName": "Shariful",
+   "guestOrigin": "Stockholm, Sweden",
+   "rating": 4,
+   "comment": "I had a wonderful stay! The host was very responsive from booking to checkout and shared clear instructions. The space matched th…",
+   "propertyName": "Floretta Apartments, Sector 10",
+   "propertySlug": "uttara-apartment-2",
+   "source": "AIRBNB",
+   "createdAt": "2026-11-14T03:21:00.000Z"
+  },
+  {
+   "id": "49424f96-35b7-4f9e-b6ff-eacc5c551458",
+   "guestName": "Md",
+   "guestOrigin": "Dhaka, Bangladesh",
+   "rating": 4,
+   "comment": "great staying at his place, had some problems but it was fixed right away.",
+   "propertyName": "Floretta Apartments, Sector 10",
+   "propertySlug": "uttara-apartment-2",
+   "source": "AIRBNB",
+   "createdAt": "2026-11-06T05:43:00.000Z"
+  },
+  {
+   "id": "e56de54e-1c3f-4fa5-a76f-884ddd493e63",
+   "guestName": "Zunayeed",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Felt like home",
+   "propertyName": "Floretta Apartments, Sector 10",
+   "propertySlug": "uttara-apartment-2",
+   "source": "AIRBNB",
+   "createdAt": "2026-10-28T02:06:00.000Z"
+  },
+  {
+   "id": "9132440a-7f26-4680-b0bd-11bd36e2a7f4",
+   "guestName": "Imtiaz",
+   "guestOrigin": "Dhaka, Bangladesh",
+   "rating": 5,
+   "comment": "Mr. Eshan was a great host, maintained cleanliness, was an effective communicator. We requested early check in and late ch…",
+   "propertyName": "Floretta Apartments, Sector 10",
+   "propertySlug": "uttara-apartment-2",
+   "source": "AIRBNB",
+   "createdAt": "2026-10-18T03:56:00.000Z"
+  }
+ ],
+ "amenities": [
+  {
+   "id": "5d2c9199-6dac-47e8-af3c-9254919998e1",
+   "key": "wifi",
+   "name": "Wi-Fi",
+   "icon": "Wifi",
+   "category": "Essentials"
+  },
+  {
+   "id": "4d4abd59-923f-48c1-b4e4-de9801398412",
+   "key": "ac",
+   "name": "Air conditioning",
+   "icon": "AirVent",
+   "category": "Essentials"
+  },
+  {
+   "id": "dae26e2d-d666-4d38-94f7-3538923faf61",
+   "key": "kitchen",
+   "name": "Kitchen",
+   "icon": "CookingPot",
+   "category": "Kitchen"
+  },
+  {
+   "id": "b6f91f51-aa7b-41f3-9ae0-456c47314c7f",
+   "key": "fridge",
+   "name": "Refrigerator",
+   "icon": "Refrigerator",
+   "category": "Kitchen"
+  },
+  {
+   "id": "1811eb89-3350-4e7b-b40f-6544d62c642b",
+   "key": "microwave",
+   "name": "Microwave",
+   "icon": "Microwave",
+   "category": "Kitchen"
+  },
+  {
+   "id": "6afe0255-3b74-4e73-a129-288068bace00",
+   "key": "washer",
+   "name": "Washing machine",
+   "icon": "WashingMachine",
+   "category": "Essentials"
+  },
+  {
+   "id": "9abc07c3-0842-445c-b76c-c931931f309a",
+   "key": "tv",
+   "name": "TV",
+   "icon": "Tv",
+   "category": "Entertainment"
+  },
+  {
+   "id": "3b901179-1660-49a1-81e5-033ebb4a5f92",
+   "key": "hot-water",
+   "name": "Hot water",
+   "icon": "ShowerHead",
+   "category": "Bathroom"
+  },
+  {
+   "id": "08ad9544-7a77-4e31-af0f-d0365e368899",
+   "key": "generator",
+   "name": "Generator / power backup",
+   "icon": "Zap",
+   "category": "Building"
+  },
+  {
+   "id": "10de93d9-1a15-41cc-aef3-d038a4f5c4b5",
+   "key": "lift",
+   "name": "Lift",
+   "icon": "ArrowUpDown",
+   "category": "Building"
+  },
+  {
+   "id": "e3b5acb5-07b9-4e25-a3df-f395f8b8382e",
+   "key": "parking",
+   "name": "Parking",
+   "icon": "Car",
+   "category": "Building"
+  },
+  {
+   "id": "b11ed7a1-0b51-4b23-97fc-29d30a4ae5bb",
+   "key": "security",
+   "name": "24/7 security",
+   "icon": "ShieldCheck",
+   "category": "Building"
+  },
+  {
+   "id": "e8bc7925-691a-4261-a3e6-412aff41efcf",
+   "key": "cctv",
+   "name": "CCTV in common areas",
+   "icon": "Cctv",
+   "category": "Building"
+  },
+  {
+   "id": "535b0a82-c700-4676-88c7-b456ec142f46",
+   "key": "workspace",
+   "name": "Dedicated workspace",
+   "icon": "Laptop",
+   "category": "Essentials"
+  },
+  {
+   "id": "0bc8fb47-2d1f-4279-9cc0-81b2e2e266b8",
+   "key": "iron",
+   "name": "Iron",
+   "icon": "Shirt",
+   "category": "Essentials"
+  },
+  {
+   "id": "176ca262-bb7e-44a4-aa52-f377babe7ded",
+   "key": "toiletries",
+   "name": "Basic toiletries",
+   "icon": "SprayCan",
+   "category": "Bathroom"
+  },
+  {
+   "id": "d393c386-aff1-4b6f-808e-16526375c8ba",
+   "key": "balcony",
+   "name": "Balcony",
+   "icon": "Fence",
+   "category": "Outdoor"
+  },
+  {
+   "id": "dac0f0b4-083e-46d8-88ba-f338b29c34f2",
+   "key": "family",
+   "name": "Family friendly",
+   "icon": "Baby",
+   "category": "General"
+  },
+  {
+   "id": "70565ac9-5515-48bb-818a-6699faa2e65e",
+   "key": "self-checkin",
+   "name": "Self check-in",
+   "icon": "KeyRound",
+   "category": "General"
+  },
+  {
+   "id": "a4835760-6a19-43de-b4bd-c144706a9dfd",
+   "key": "drinking-water-purifier-hot-cold",
+   "name": "Drinking water purifier (hot & cold)",
+   "icon": "Check",
+   "category": "Kitchen"
+  },
+  {
+   "id": "487fe0ab-775e-4cfb-8a8d-9e0c6208c46e",
+   "key": "playstation-4-with-games",
+   "name": "PlayStation 4 with games",
+   "icon": "Gamepad2",
+   "category": "Entertainment"
+  }
+ ],
+ "settings": {
+  "businessName": "Lakeview Stay",
+  "phone": "01572900848",
+  "whatsapp": "8801572900848",
+  "email": "hello@lakeviewstay.space",
+  "address": "Uttara, Dhaka, Bangladesh",
+  "facebookUrl": "",
+  "instagramUrl": ""
+ }
+}

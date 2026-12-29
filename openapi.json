@@ -3929,9 +3929,27 @@
         "type": "object",
         "required": [
           "today",
-          "unavailable"
+          "unavailable",
+          "known",
+          "stale",
+          "checkedAt"
         ],
         "properties": {
+          "known": {
+            "type": "boolean",
+            "description": "False when the booked dates cannot be read and no earlier copy exists: do not show dates as free"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True when the booking system is unreachable and these are the last known dates, from checkedAt"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "today": {
             "type": "string",
             "format": "date",

@@ -1,6 +1,7 @@
 import "server-only";
 import { query, queryOne, type Db, pool } from "./db";
 import { ApiError } from "./errors";
+import exportedPhotos from "./exported-photos.json";
 
 export const PROPERTY_COLS =
   "id, slug, name, is_placeholder, status, summary, description, address_line, area, city, country, approx_location, latitude, longitude, bedrooms, beds, bathrooms, max_guests, size_sqft, nightly_price, cleaning_fee, currency, min_nights, max_nights, check_in_time, check_out_time, timezone, house_rules, sort_order, is_featured";
@@ -30,7 +31,10 @@ export async function arrivalReady(db: Db = pool()): Promise<boolean> {
 export type ImageDto = { id: string; url: string; alt: string; sortOrder: number };
 export type AmenityDto = { id: string; key: string; name: string; icon: string; category: string };
 
-export const imageUrl = (id: string) => `/api/images/${id}`;
+const EXPORTED = new Set<string>(exportedPhotos);
+/** The ready-made copy of a photo in public/photos (npm run photos:export), or null: read it from the database. */
+export const staticPhoto = (id: string) => (EXPORTED.has(id.toLowerCase()) ? `/photos/${id.toLowerCase()}-1920.webp` : null);
+export const imageUrl = (id: string) => staticPhoto(id) ?? `/api/images/${id}`;
 
 /** Public property: the exact street address is NOT included (shared after confirmation). */
 export function publicProperty(p: PropertyRow, images: ImageDto[], amenities: AmenityDto[]) {

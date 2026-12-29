@@ -1499,6 +1499,12 @@ export interface components {
             userEmail?: string | null;
         };
         AvailabilityDto: {
+            /** @description False when the booked dates cannot be read and no earlier copy exists: do not show dates as free */
+            known: boolean;
+            /** @description True when the booking system is unreachable and these are the last known dates, from checkedAt */
+            stale: boolean;
+            /** Format: date-time */
+            checkedAt: string | null;
             /**
              * Format: date
              * @description Today in the property's timezone

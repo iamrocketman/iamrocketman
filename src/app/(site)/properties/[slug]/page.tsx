@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,10 +16,11 @@ import { getSettings, whatsappLink } from "@/lib/settings";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-async function load(slug: string) {
+/** Once per page view: the metadata and the page share it. */
+const load = cache(async (slug: string) => {
   if (!SLUG_RE.test(slug) || slug.length > 80) return null;
   return apiGetOrNull<PropertyDetail>(`/api/properties/${slug}`);
-}
+});
 
 export async function generateMetadata({ params }: PageProps<"/properties/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -264,8 +266,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
               checkInTime: p.checkInTime,
               checkOutTime: p.checkOutTime,
             }}
-            unavailable={p.availability.unavailable}
-            today={p.availability.today}
+            availability={p.availability}
             initial={{ checkIn: one(sp.checkIn), checkOut: one(sp.checkOut), guests: Number(one(sp.guests)) || undefined }}
             whatsappHref={wa}
           />

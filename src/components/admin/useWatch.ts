@@ -1,9 +1,10 @@
 "use client";
 /**
- * Keeps the admin's waiting-work counts fresh (every 10s while visible, on focus, after
+ * Keeps the admin's waiting-work counts fresh (every 30s while in use, on focus, after
  * actions, and when a push arrives) and reports what is NEW since the last check, so the
  * page can chime and show a banner. Never fires on the first load.
  */
+import { pollWhileUsed } from "./poll";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "@/lib/client";
 
@@ -55,7 +56,7 @@ export function chime() {
   }
 }
 
-export function useWatch(intervalMs = 10_000) {
+export function useWatch(intervalMs = 30_000) {
   const [counts, setCounts] = useState<Counts | null>(null);
   const [news, setNews] = useState<News | null>(null);
   const [muted, setMuted] = useState(false);
@@ -114,15 +115,13 @@ export function useWatch(intervalMs = 10_000) {
         });
     };
     load();
-    const id = setInterval(load, intervalMs);
+    const stop = pollWhileUsed(load, intervalMs);
     const onMsg = (e: MessageEvent) => e.data?.type === "push" && load();
-    document.addEventListener("visibilitychange", load);
     window.addEventListener("admin:changed", load);
     navigator.serviceWorker?.addEventListener("message", onMsg);
     return () => {
       live = false;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", load);
+      stop();
       window.removeEventListener("admin:changed", load);
       navigator.serviceWorker?.removeEventListener("message", onMsg);
     };

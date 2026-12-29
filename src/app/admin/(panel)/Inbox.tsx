@@ -2,20 +2,18 @@
 
 import { useEffect } from "react";
 import { ErrorNote, Loading, PageHeader, useLoad } from "@/components/admin/kit";
+import { pollWhileUsed } from "@/components/admin/poll";
 import { QueueList } from "@/components/admin/QueueCard";
 import type { Schemas } from "@/lib/client";
 
-/** Re-fetch every `ms` while the tab is visible (new requests show up without a reload). */
-export function usePoll(reload: () => void, ms = 15_000) {
+/** Re-fetch every `ms` while the tab is in use (new requests show up without a reload). */
+export function usePoll(reload: () => void, ms = 30_000) {
   useEffect(() => {
-    const id = setInterval(() => document.visibilityState === "visible" && reload(), ms);
-    const onShow = () => document.visibilityState === "visible" && reload();
-    document.addEventListener("visibilitychange", onShow);
+    const stop = pollWhileUsed(reload, ms);
     // the nav's watcher saw new work: refresh now rather than at the next tick
     window.addEventListener("admin:new", reload);
     return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onShow);
+      stop();
       window.removeEventListener("admin:new", reload);
     };
   }, [reload, ms]);

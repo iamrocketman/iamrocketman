@@ -1,8 +1,8 @@
 import { route } from "@/server/route";
-import { activeProperty } from "@/server/properties";
+import { propertyDetails } from "@/server/catalog";
 import { availabilityFor } from "@/server/booking/public";
 
 export const GET = route<{ slug: string }>(async (_req, { slug }) => {
-  const row = await activeProperty(slug);
-  return availabilityFor(row.id, row.timezone, 400);
+  const d = await propertyDetails(slug);
+  return availabilityFor(d.id, d.timezone);
 });

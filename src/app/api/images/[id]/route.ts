@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { queryOne } from "@/server/db";
 import { ApiError } from "@/server/errors";
 import { route } from "@/server/route";
+import { staticPhoto } from "@/server/properties";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,6 +16,9 @@ const CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
 
 export const GET = route<{ id: string }>(async (req, { id }) => {
   if (!UUID.test(id)) throw ApiError.badRequest("Invalid image id");
+  // Exported photos are plain files: old links to them never touch the database.
+  const file = staticPhoto(id);
+  if (file) return new Response(null, { status: 307, headers: { location: file, "cache-control": "public, max-age=3600, s-maxage=86400" } });
   // Only canonical URLs reach the database and the resizer: "?w=" one of WIDTHS, or nothing.
   // Anything else (odd widths, extra parameters meant to dodge the CDN cache) is sent to the
   // canonical URL, which the CDN already holds, so a flood of variations costs us nothing.
