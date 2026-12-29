@@ -24,5 +24,5 @@ export function savedList(guests: number | null, bedrooms: number | null, featur
 
 export function savedDetails(slug: string) {
   const p = data.properties.find((x) => x.slug === slug);
-  return p && { property: property(p), reviews: data.reviews.filter((r) => r.propertySlug === slug).slice(0, 12) as Record<string, unknown>[], id: p.id, timezone: DEFAULT_TZ };
+  return p && { property: property(p), reviews: data.reviews.filter((r) => r.propertySlug === slug) as Record<string, unknown>[], id: p.id, timezone: DEFAULT_TZ };
 }

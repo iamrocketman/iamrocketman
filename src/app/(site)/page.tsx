@@ -41,7 +41,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const [properties, allReviews, settings, allAmenities] = await Promise.all([
     getPublicProperties(),
-    apiGet<ReviewDto[]>("/api/reviews").catch(() => [] as ReviewDto[]),
+    apiGet<ReviewDto[]>("/api/reviews?all=1").catch(() => [] as ReviewDto[]),
     getSettings(),
     // amenities offered by at least one active apartment
     apiGet<AmenityDto[]>("/api/amenities").catch(() => [] as AmenityDto[]),
@@ -581,7 +581,7 @@ export default async function HomePage() {
                 </figure>
               ))}
             </div>
-            <Link href="/reviews" className="btn btn-ghost mt-8">Read all {allReviews.length > reviews.length ? `${allReviews.length}+ ` : ""}reviews</Link>
+            <Link href="/reviews" className="btn btn-ghost mt-8">Read all {allReviews.length > reviews.length ? `${allReviews.length} ` : ""}reviews</Link>
           </div>
         </section>
       )}

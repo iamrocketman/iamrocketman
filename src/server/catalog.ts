@@ -9,7 +9,7 @@ async function details(slug: string) {
   const row = await activeProperty(slug);
   const [{ images, amenities }, reviews] = await Promise.all([
     loadMedia([row.id]),
-    query(`${REVIEW_SELECT} WHERE r.is_published AND r.property_id = $1 ORDER BY r.created_at DESC LIMIT 12`, [row.id]),
+    query(`${REVIEW_SELECT} WHERE r.is_published AND r.property_id = $1 ORDER BY r.created_at DESC LIMIT 500`, [row.id]),
   ]);
   return { property: publicProperty(row, images.get(row.id) ?? [], amenities.get(row.id) ?? []), reviews, id: row.id, timezone: row.timezone };
 }

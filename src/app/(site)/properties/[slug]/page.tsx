@@ -234,7 +234,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
             <section aria-labelledby="rev-h">
               <h2 id="rev-h" className="text-2xl font-bold">Guest reviews</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {p.reviews.map((r) => (
+                {p.reviews.slice(0, 12).map((r) => (
                   <figure key={r.id} className="card p-5">
                     <div className="flex gap-0.5 text-brand" aria-label={`${r.rating} out of 5 stars`}>
                       {Array.from({ length: 5 }, (_, i) => <Star key={i} className={`size-4 ${i < r.rating ? "fill-current" : "opacity-25"}`} aria-hidden />)}
@@ -247,7 +247,7 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
                   </figure>
                 ))}
               </div>
-              <Link href={`/reviews?property=${encodeURIComponent(p.slug)}`} className="btn btn-ghost btn-sm mt-4">See all reviews</Link>
+              <Link href={`/reviews?property=${encodeURIComponent(p.slug)}`} className="btn btn-ghost btn-sm mt-4">See all {p.reviews.length > 12 ? `${p.reviews.length} ` : ""}reviews</Link>
             </section>
           )}
         </div>

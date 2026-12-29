@@ -1,5 +1,5 @@
 {
- "takenAt": "2026-12-29T06:52:33.653Z",
+ "takenAt": "2026-12-29T07:51:34.254Z",
  "properties": [
   {
    "id": "48846fdf-69b3-446e-bcbd-92b4e8b8b859",
@@ -34,253 +34,253 @@
    "images": [
     {
      "id": "dfe9d265-c681-4a4a-aaea-8f286b08dd1c",
-     "url": "/api/images/dfe9d265-c681-4a4a-aaea-8f286b08dd1c",
+     "url": "/photos/dfe9d265-c681-4a4a-aaea-8f286b08dd1c-1920.webp",
      "alt": "Living room with sofas",
      "sortOrder": 0
     },
     {
      "id": "ffdf9964-c64a-423d-995d-03435d75cef5",
-     "url": "/api/images/ffdf9964-c64a-423d-995d-03435d75cef5",
+     "url": "/photos/ffdf9964-c64a-423d-995d-03435d75cef5-1920.webp",
      "alt": "Living room with smart TV",
      "sortOrder": 1
     },
     {
      "id": "663e97c0-888e-4095-8e2b-a42607244774",
-     "url": "/api/images/663e97c0-888e-4095-8e2b-a42607244774",
+     "url": "/photos/663e97c0-888e-4095-8e2b-a42607244774-1920.webp",
      "alt": "Lounge with stone feature wall",
      "sortOrder": 2
     },
     {
      "id": "64de0f5e-b35d-4c09-a047-ec215830b696",
-     "url": "/api/images/64de0f5e-b35d-4c09-a047-ec215830b696",
+     "url": "/photos/64de0f5e-b35d-4c09-a047-ec215830b696-1920.webp",
      "alt": "Lounge sofa",
      "sortOrder": 3
     },
     {
      "id": "ecb93d7d-2846-4763-b9b0-3300e46ada0f",
-     "url": "/api/images/ecb93d7d-2846-4763-b9b0-3300e46ada0f",
+     "url": "/photos/ecb93d7d-2846-4763-b9b0-3300e46ada0f-1920.webp",
      "alt": "Living room lights",
      "sortOrder": 4
     },
     {
      "id": "54d993fa-c041-4a31-b873-16605df83753",
-     "url": "/api/images/54d993fa-c041-4a31-b873-16605df83753",
+     "url": "/photos/54d993fa-c041-4a31-b873-16605df83753-1920.webp",
      "alt": "Sitting corner",
      "sortOrder": 5
     },
     {
      "id": "8f81c178-8d0d-4bce-9354-5368835ba481",
-     "url": "/api/images/8f81c178-8d0d-4bce-9354-5368835ba481",
+     "url": "/photos/8f81c178-8d0d-4bce-9354-5368835ba481-1920.webp",
      "alt": "Dining area",
      "sortOrder": 6
     },
     {
      "id": "dca1a82f-2157-478d-91ee-04bcb92b5f76",
-     "url": "/api/images/dca1a82f-2157-478d-91ee-04bcb92b5f76",
+     "url": "/photos/dca1a82f-2157-478d-91ee-04bcb92b5f76-1920.webp",
      "alt": "Master bedroom",
      "sortOrder": 7
     },
     {
      "id": "5a9d72fb-babf-4a0d-baec-5c7de643377c",
-     "url": "/api/images/5a9d72fb-babf-4a0d-baec-5c7de643377c",
+     "url": "/photos/5a9d72fb-babf-4a0d-baec-5c7de643377c-1920.webp",
      "alt": "Master bedroom with TV",
      "sortOrder": 8
     },
     {
      "id": "191f3147-5d71-4188-882d-1fdd0e306d66",
-     "url": "/api/images/191f3147-5d71-4188-882d-1fdd0e306d66",
+     "url": "/photos/191f3147-5d71-4188-882d-1fdd0e306d66-1920.webp",
      "alt": "Master bedroom, another view",
      "sortOrder": 9
     },
     {
      "id": "2306a5a4-4452-4bf0-993b-30c69a31c3c9",
-     "url": "/api/images/2306a5a4-4452-4bf0-993b-30c69a31c3c9",
+     "url": "/photos/2306a5a4-4452-4bf0-993b-30c69a31c3c9-1920.webp",
      "alt": "Second bedroom",
      "sortOrder": 10
     },
     {
      "id": "0cfc2326-bba3-4de5-b0fd-5793b5f929fe",
-     "url": "/api/images/0cfc2326-bba3-4de5-b0fd-5793b5f929fe",
+     "url": "/photos/0cfc2326-bba3-4de5-b0fd-5793b5f929fe-1920.webp",
      "alt": "Bedroom with desk and wardrobe",
      "sortOrder": 11
     },
     {
      "id": "ae1a9fab-41b6-4ec2-ad57-62bc96eccf19",
-     "url": "/api/images/ae1a9fab-41b6-4ec2-ad57-62bc96eccf19",
+     "url": "/photos/ae1a9fab-41b6-4ec2-ad57-62bc96eccf19-1920.webp",
      "alt": "Bedroom with work desk",
      "sortOrder": 12
     },
     {
      "id": "939f13dc-9b1c-408c-80e9-259f096a91e9",
-     "url": "/api/images/939f13dc-9b1c-408c-80e9-259f096a91e9",
+     "url": "/photos/939f13dc-9b1c-408c-80e9-259f096a91e9-1920.webp",
      "alt": "Kitchen with breakfast bar",
      "sortOrder": 13
     },
     {
      "id": "0c53126f-c3d2-44c7-b558-5fd3c692e8cf",
-     "url": "/api/images/0c53126f-c3d2-44c7-b558-5fd3c692e8cf",
+     "url": "/photos/0c53126f-c3d2-44c7-b558-5fd3c692e8cf-1920.webp",
      "alt": "Kitchen with gas stove",
      "sortOrder": 14
     },
     {
      "id": "3df3f1d1-7bdc-46ff-aa14-496dd838b4f2",
-     "url": "/api/images/3df3f1d1-7bdc-46ff-aa14-496dd838b4f2",
+     "url": "/photos/3df3f1d1-7bdc-46ff-aa14-496dd838b4f2-1920.webp",
      "alt": "Refrigerator and microwave beside the dining area",
      "sortOrder": 15
     },
     {
      "id": "0eb7e129-d2ba-4d19-afb5-1f3b27b67326",
-     "url": "/api/images/0eb7e129-d2ba-4d19-afb5-1f3b27b67326",
+     "url": "/photos/0eb7e129-d2ba-4d19-afb5-1f3b27b67326-1920.webp",
      "alt": "Refrigerator",
      "sortOrder": 16
     },
     {
      "id": "e69876f5-3250-4b97-aa05-b33efdcbbbaf",
-     "url": "/api/images/e69876f5-3250-4b97-aa05-b33efdcbbbaf",
+     "url": "/photos/e69876f5-3250-4b97-aa05-b33efdcbbbaf-1920.webp",
      "alt": "Kitchen cabinets",
      "sortOrder": 17
     },
     {
      "id": "ab05c31c-6471-4639-930f-453a6c5630c1",
-     "url": "/api/images/ab05c31c-6471-4639-930f-453a6c5630c1",
+     "url": "/photos/ab05c31c-6471-4639-930f-453a6c5630c1-1920.webp",
      "alt": "Kitchen crockery",
      "sortOrder": 18
     },
     {
      "id": "823f2cb1-7f0a-4e5a-b4ce-9cbf15eb1aba",
-     "url": "/api/images/823f2cb1-7f0a-4e5a-b4ce-9cbf15eb1aba",
+     "url": "/photos/823f2cb1-7f0a-4e5a-b4ce-9cbf15eb1aba-1920.webp",
      "alt": "Gas stove",
      "sortOrder": 19
     },
     {
      "id": "8369aff7-5c9e-4e1d-b677-4738680d4eee",
-     "url": "/api/images/8369aff7-5c9e-4e1d-b677-4738680d4eee",
+     "url": "/photos/8369aff7-5c9e-4e1d-b677-4738680d4eee-1920.webp",
      "alt": "Bathroom with stone basin",
      "sortOrder": 20
     },
     {
      "id": "9dc238a6-9887-4b68-8566-2d5348c9c803",
-     "url": "/api/images/9dc238a6-9887-4b68-8566-2d5348c9c803",
+     "url": "/photos/9dc238a6-9887-4b68-8566-2d5348c9c803-1920.webp",
      "alt": "Bathroom basin",
      "sortOrder": 21
     },
     {
      "id": "665687ad-cffc-4db7-b18a-7f7c84e98cd0",
-     "url": "/api/images/665687ad-cffc-4db7-b18a-7f7c84e98cd0",
+     "url": "/photos/665687ad-cffc-4db7-b18a-7f7c84e98cd0-1920.webp",
      "alt": "Bathroom",
      "sortOrder": 22
     },
     {
      "id": "4e8fee5e-4492-453b-90da-d89b0cbadeaa",
-     "url": "/api/images/4e8fee5e-4492-453b-90da-d89b0cbadeaa",
+     "url": "/photos/4e8fee5e-4492-453b-90da-d89b0cbadeaa-1920.webp",
      "alt": "Balcony with green view",
      "sortOrder": 23
     },
     {
      "id": "f6248354-47bd-442d-a81a-584a61d9bb12",
-     "url": "/api/images/f6248354-47bd-442d-a81a-584a61d9bb12",
+     "url": "/photos/f6248354-47bd-442d-a81a-584a61d9bb12-1920.webp",
      "alt": "Balcony with desk chair and bean bag",
      "sortOrder": 24
     },
     {
      "id": "f213ada3-913f-42fa-8715-43891f663858",
-     "url": "/api/images/f213ada3-913f-42fa-8715-43891f663858",
+     "url": "/photos/f213ada3-913f-42fa-8715-43891f663858-1920.webp",
      "alt": "Smart TV with Netflix and PS4",
      "sortOrder": 25
     },
     {
      "id": "4ed1a442-f873-412a-bdad-6d4b53d4b1ef",
-     "url": "/api/images/4ed1a442-f873-412a-bdad-6d4b53d4b1ef",
+     "url": "/photos/4ed1a442-f873-412a-bdad-6d4b53d4b1ef-1920.webp",
      "alt": "PS4 games",
      "sortOrder": 26
     },
     {
      "id": "b99ee216-bdfa-4d39-a7be-13569329f43f",
-     "url": "/api/images/b99ee216-bdfa-4d39-a7be-13569329f43f",
+     "url": "/photos/b99ee216-bdfa-4d39-a7be-13569329f43f-1920.webp",
      "alt": "Hallway to the kitchen",
      "sortOrder": 27
     },
     {
      "id": "bcc7edaf-9bf3-429e-82b5-86af1a676f4b",
-     "url": "/api/images/bcc7edaf-9bf3-429e-82b5-86af1a676f4b",
+     "url": "/photos/bcc7edaf-9bf3-429e-82b5-86af1a676f4b-1920.webp",
      "alt": "Stone feature wall",
      "sortOrder": 28
     },
     {
      "id": "d05901ab-5840-4a29-bee3-c2413c6d01e2",
-     "url": "/api/images/d05901ab-5840-4a29-bee3-c2413c6d01e2",
+     "url": "/photos/d05901ab-5840-4a29-bee3-c2413c6d01e2-1920.webp",
      "alt": "Glass mosaic detail",
      "sortOrder": 29
     },
     {
      "id": "03cfd0d6-e06d-46db-bd36-d922760f3570",
-     "url": "/api/images/03cfd0d6-e06d-46db-bd36-d922760f3570",
+     "url": "/photos/03cfd0d6-e06d-46db-bd36-d922760f3570-1920.webp",
      "alt": "View from the balcony",
      "sortOrder": 30
     },
     {
      "id": "1e46ae95-7be8-446a-b8d2-36c4e98a920e",
-     "url": "/api/images/1e46ae95-7be8-446a-b8d2-36c4e98a920e",
+     "url": "/photos/1e46ae95-7be8-446a-b8d2-36c4e98a920e-1920.webp",
      "alt": "The building",
      "sortOrder": 31
     },
     {
      "id": "930d0676-7d49-426f-98d1-67969c7abc85",
-     "url": "/api/images/930d0676-7d49-426f-98d1-67969c7abc85",
+     "url": "/photos/930d0676-7d49-426f-98d1-67969c7abc85-1920.webp",
      "alt": "Lake nearby",
      "sortOrder": 32
     },
     {
      "id": "a70910c2-c34f-44fd-a915-d8206032154b",
-     "url": "/api/images/a70910c2-c34f-44fd-a915-d8206032154b",
+     "url": "/photos/a70910c2-c34f-44fd-a915-d8206032154b-1920.webp",
      "alt": "Lake view from the street",
      "sortOrder": 33
     },
     {
      "id": "f9576514-0e58-4ac5-9c1d-0b6d5bc8b746",
-     "url": "/api/images/f9576514-0e58-4ac5-9c1d-0b6d5bc8b746",
+     "url": "/photos/f9576514-0e58-4ac5-9c1d-0b6d5bc8b746-1920.webp",
      "alt": "Walking path by the lake",
      "sortOrder": 34
     },
     {
      "id": "32fcd314-f388-4568-9c75-38621f569eef",
-     "url": "/api/images/32fcd314-f388-4568-9c75-38621f569eef",
+     "url": "/photos/32fcd314-f388-4568-9c75-38621f569eef-1920.webp",
      "alt": "Free parking in the garage",
      "sortOrder": 35
     },
     {
      "id": "9fa363c2-b623-455b-aeb8-85c6e53ce25e",
-     "url": "/api/images/9fa363c2-b623-455b-aeb8-85c6e53ce25e",
+     "url": "/photos/9fa363c2-b623-455b-aeb8-85c6e53ce25e-1920.webp",
      "alt": "About 5 minutes from the airport",
      "sortOrder": 36
     },
     {
      "id": "be462b35-4013-4f35-a2ee-a28227c150ad",
-     "url": "/api/images/be462b35-4013-4f35-a2ee-a28227c150ad",
+     "url": "/photos/be462b35-4013-4f35-a2ee-a28227c150ad-1920.webp",
      "alt": "La Mirchi cafe, 30 seconds' walk",
      "sortOrder": 37
     },
     {
      "id": "b2a17e6f-a51f-42b6-bb3b-be130f224c43",
-     "url": "/api/images/b2a17e6f-a51f-42b6-bb3b-be130f224c43",
+     "url": "/photos/b2a17e6f-a51f-42b6-bb3b-be130f224c43-1920.webp",
      "alt": "La Bamba restaurant, 1 minute's walk",
      "sortOrder": 38
     },
     {
      "id": "301f983a-513d-4aa6-bc47-575f04986797",
-     "url": "/api/images/301f983a-513d-4aa6-bc47-575f04986797",
+     "url": "/photos/301f983a-513d-4aa6-bc47-575f04986797-1920.webp",
      "alt": "Kavazo bakery, 3 minutes' walk",
      "sortOrder": 39
     },
     {
      "id": "ed9a1676-eab6-42f0-82ad-68438aa82bdb",
-     "url": "/api/images/ed9a1676-eab6-42f0-82ad-68438aa82bdb",
+     "url": "/photos/ed9a1676-eab6-42f0-82ad-68438aa82bdb-1920.webp",
      "alt": "Seoul Mart, 5 minutes' walk",
      "sortOrder": 40
     },
     {
      "id": "f8c6f231-e99d-402d-8214-ccb668d4adad",
-     "url": "/api/images/f8c6f231-e99d-402d-8214-ccb668d4adad",
+     "url": "/photos/f8c6f231-e99d-402d-8214-ccb668d4adad-1920.webp",
      "alt": "Meena Bazar and Agora, 8 minutes' walk",
      "sortOrder": 41
     }
@@ -454,169 +454,169 @@
    "images": [
     {
      "id": "3a6d0208-592d-41fd-9870-6f65f9c51716",
-     "url": "/api/images/3a6d0208-592d-41fd-9870-6f65f9c51716",
+     "url": "/photos/3a6d0208-592d-41fd-9870-6f65f9c51716-1920.webp",
      "alt": "Living room with sofas and smart TV",
      "sortOrder": 0
     },
     {
      "id": "9c02f3e6-d969-41ec-83cc-b29164fd3b14",
-     "url": "/api/images/9c02f3e6-d969-41ec-83cc-b29164fd3b14",
+     "url": "/photos/9c02f3e6-d969-41ec-83cc-b29164fd3b14-1920.webp",
      "alt": "Living room seating area",
      "sortOrder": 1
     },
     {
      "id": "0c123328-35c4-4b29-9905-1446a593e392",
-     "url": "/api/images/0c123328-35c4-4b29-9905-1446a593e392",
+     "url": "/photos/0c123328-35c4-4b29-9905-1446a593e392-1920.webp",
      "alt": "Armchairs in the living room",
      "sortOrder": 2
     },
     {
      "id": "dbcc0ea7-1c01-4ba7-9fbc-3bf8c5162b95",
-     "url": "/api/images/dbcc0ea7-1c01-4ba7-9fbc-3bf8c5162b95",
+     "url": "/photos/dbcc0ea7-1c01-4ba7-9fbc-3bf8c5162b95-1920.webp",
      "alt": "Smart TV with Netflix and YouTube",
      "sortOrder": 3
     },
     {
      "id": "5afd567d-61d3-4b34-88f1-100cb4e5d995",
-     "url": "/api/images/5afd567d-61d3-4b34-88f1-100cb4e5d995",
+     "url": "/photos/5afd567d-61d3-4b34-88f1-100cb4e5d995-1920.webp",
      "alt": "Dining area",
      "sortOrder": 4
     },
     {
      "id": "9188be2b-285b-4128-b117-190d582b2aaa",
-     "url": "/api/images/9188be2b-285b-4128-b117-190d582b2aaa",
+     "url": "/photos/9188be2b-285b-4128-b117-190d582b2aaa-1920.webp",
      "alt": "Dining area and refrigerator",
      "sortOrder": 5
     },
     {
      "id": "7eab4211-c646-46cf-96f8-b9f3f57e88d7",
-     "url": "/api/images/7eab4211-c646-46cf-96f8-b9f3f57e88d7",
+     "url": "/photos/7eab4211-c646-46cf-96f8-b9f3f57e88d7-1920.webp",
      "alt": "Master bedroom with double bed, wardrobe and air conditioning",
      "sortOrder": 6
     },
     {
      "id": "ea8c87cc-c643-4f90-ac82-b8657d98c293",
-     "url": "/api/images/ea8c87cc-c643-4f90-ac82-b8657d98c293",
+     "url": "/photos/ea8c87cc-c643-4f90-ac82-b8657d98c293-1920.webp",
      "alt": "Master bedroom",
      "sortOrder": 7
     },
     {
      "id": "c153c818-3fb2-41bd-8c3a-03bc4058842e",
-     "url": "/api/images/c153c818-3fb2-41bd-8c3a-03bc4058842e",
+     "url": "/photos/c153c818-3fb2-41bd-8c3a-03bc4058842e-1920.webp",
      "alt": "Bedroom with built-in wardrobe and air conditioning",
      "sortOrder": 8
     },
     {
      "id": "eff44406-3bb5-4ea0-a8cb-0f57ba5a669b",
-     "url": "/api/images/eff44406-3bb5-4ea0-a8cb-0f57ba5a669b",
+     "url": "/photos/eff44406-3bb5-4ea0-a8cb-0f57ba5a669b-1920.webp",
      "alt": "Bedroom",
      "sortOrder": 9
     },
     {
      "id": "21bd2bb0-229b-4014-b5bb-8e3117d1320f",
-     "url": "/api/images/21bd2bb0-229b-4014-b5bb-8e3117d1320f",
+     "url": "/photos/21bd2bb0-229b-4014-b5bb-8e3117d1320f-1920.webp",
      "alt": "Bedroom",
      "sortOrder": 10
     },
     {
      "id": "f265de77-fb0f-4616-980d-bad0c14d9eb1",
-     "url": "/api/images/f265de77-fb0f-4616-980d-bad0c14d9eb1",
+     "url": "/photos/f265de77-fb0f-4616-980d-bad0c14d9eb1-1920.webp",
      "alt": "Bedroom with ironing board",
      "sortOrder": 11
     },
     {
      "id": "b254e56f-f95a-47bf-b3bc-74810a59134a",
-     "url": "/api/images/b254e56f-f95a-47bf-b3bc-74810a59134a",
+     "url": "/photos/b254e56f-f95a-47bf-b3bc-74810a59134a-1920.webp",
      "alt": "Kitchen",
      "sortOrder": 12
     },
     {
      "id": "5c128006-866a-4f6b-9a9e-757b6c839263",
-     "url": "/api/images/5c128006-866a-4f6b-9a9e-757b6c839263",
+     "url": "/photos/5c128006-866a-4f6b-9a9e-757b6c839263-1920.webp",
      "alt": "Gas stove",
      "sortOrder": 13
     },
     {
      "id": "2d939086-2810-4176-8d1f-8371e49d9850",
-     "url": "/api/images/2d939086-2810-4176-8d1f-8371e49d9850",
+     "url": "/photos/2d939086-2810-4176-8d1f-8371e49d9850-1920.webp",
      "alt": "Cooker hood",
      "sortOrder": 14
     },
     {
      "id": "e3f04784-bf61-40d7-afbc-e4632aefd8a3",
-     "url": "/api/images/e3f04784-bf61-40d7-afbc-e4632aefd8a3",
+     "url": "/photos/e3f04784-bf61-40d7-afbc-e4632aefd8a3-1920.webp",
      "alt": "Microwave oven",
      "sortOrder": 15
     },
     {
      "id": "136de6c0-e3da-4a84-8270-f6ddeb278d69",
-     "url": "/api/images/136de6c0-e3da-4a84-8270-f6ddeb278d69",
+     "url": "/photos/136de6c0-e3da-4a84-8270-f6ddeb278d69-1920.webp",
      "alt": "Side-by-side refrigerator",
      "sortOrder": 16
     },
     {
      "id": "efa157fd-df04-4e9d-b002-0cf82cb2340c",
-     "url": "/api/images/efa157fd-df04-4e9d-b002-0cf82cb2340c",
+     "url": "/photos/efa157fd-df04-4e9d-b002-0cf82cb2340c-1920.webp",
      "alt": "View from the window",
      "sortOrder": 17
     },
     {
      "id": "5d88e590-813e-4df5-84ca-eef9b83dd6ed",
-     "url": "/api/images/5d88e590-813e-4df5-84ca-eef9b83dd6ed",
+     "url": "/photos/5d88e590-813e-4df5-84ca-eef9b83dd6ed-1920.webp",
      "alt": "Bathroom with bathtub",
      "sortOrder": 18
     },
     {
      "id": "e4c2548f-abf8-4cec-accd-af99e06a798e",
-     "url": "/api/images/e4c2548f-abf8-4cec-accd-af99e06a798e",
+     "url": "/photos/e4c2548f-abf8-4cec-accd-af99e06a798e-1920.webp",
      "alt": "Bathroom",
      "sortOrder": 19
     },
     {
      "id": "5c7bc17b-0ad5-47be-b89c-42f85f188812",
-     "url": "/api/images/5c7bc17b-0ad5-47be-b89c-42f85f188812",
+     "url": "/photos/5c7bc17b-0ad5-47be-b89c-42f85f188812-1920.webp",
      "alt": "Bathroom vanity",
      "sortOrder": 20
     },
     {
      "id": "69d9a5dd-447b-4e1f-8d60-9860cf49327f",
-     "url": "/api/images/69d9a5dd-447b-4e1f-8d60-9860cf49327f",
+     "url": "/photos/69d9a5dd-447b-4e1f-8d60-9860cf49327f-1920.webp",
      "alt": "Bathroom",
      "sortOrder": 21
     },
     {
      "id": "aac0e94e-4b29-406b-9aaf-312ec6255c1b",
-     "url": "/api/images/aac0e94e-4b29-406b-9aaf-312ec6255c1b",
+     "url": "/photos/aac0e94e-4b29-406b-9aaf-312ec6255c1b-1920.webp",
      "alt": "Bathroom",
      "sortOrder": 22
     },
     {
      "id": "6f310b45-19ee-4a6a-9cfd-bacab32ec674",
-     "url": "/api/images/6f310b45-19ee-4a6a-9cfd-bacab32ec674",
+     "url": "/photos/6f310b45-19ee-4a6a-9cfd-bacab32ec674-1920.webp",
      "alt": "Bathroom wash basin",
      "sortOrder": 23
     },
     {
      "id": "2f6504d5-514b-4374-aa34-69c48022726c",
-     "url": "/api/images/2f6504d5-514b-4374-aa34-69c48022726c",
+     "url": "/photos/2f6504d5-514b-4374-aa34-69c48022726c-1920.webp",
      "alt": "Built-in shelves and storage",
      "sortOrder": 24
     },
     {
      "id": "32420387-6aeb-4f65-85e8-712d3deecf35",
-     "url": "/api/images/32420387-6aeb-4f65-85e8-712d3deecf35",
+     "url": "/photos/32420387-6aeb-4f65-85e8-712d3deecf35-1920.webp",
      "alt": "Drinking water filter",
      "sortOrder": 25
     },
     {
      "id": "fd9ef732-a8f2-4409-868c-e7590a94e859",
-     "url": "/api/images/fd9ef732-a8f2-4409-868c-e7590a94e859",
+     "url": "/photos/fd9ef732-a8f2-4409-868c-e7590a94e859-1920.webp",
      "alt": "Apartment building exterior",
      "sortOrder": 26
     },
     {
      "id": "e706b09e-95f2-4fb4-9904-1380e3a504b9",
-     "url": "/api/images/e706b09e-95f2-4fb4-9904-1380e3a504b9",
+     "url": "/photos/e706b09e-95f2-4fb4-9904-1380e3a504b9-1920.webp",
      "alt": "Jogging and walking path in front of the apartment",
      "sortOrder": 27
     }
@@ -788,6 +788,402 @@
    "propertySlug": "uttara-apartment-2",
    "source": "AIRBNB",
    "createdAt": "2026-10-18T03:56:00.000Z"
+  },
+  {
+   "id": "c3455129-f73f-476f-b09a-21206d58e757",
+   "guestName": "Mohammad",
+   "guestOrigin": "Dhaka, Bangladesh",
+   "rating": 5,
+   "comment": "Spacious, Clean, Cozy, Great Location!!!",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-08-31T02:36:00.000Z"
+  },
+  {
+   "id": "40f907d6-2d84-4a3d-b7db-9f43c6f11c93",
+   "guestName": "Saiful",
+   "guestOrigin": "New York, NY",
+   "rating": 5,
+   "comment": "We had a wonderful stay at this beautiful lakefront place. The house was spacious, and equipped with excellent amenities…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-08-28T03:25:00.000Z"
+  },
+  {
+   "id": "e95dc50e-4392-465a-8c0e-6771f197c61a",
+   "guestName": "Tahia",
+   "guestOrigin": "Albany, NY",
+   "rating": 5,
+   "comment": "We took the whole apartment and we are glad that we booked this one…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-08-22T05:18:00.000Z"
+  },
+  {
+   "id": "049ba7e0-3439-4198-86dd-d978d45d77a1",
+   "guestName": "Ramakanta",
+   "guestOrigin": "Bangkok, Thailand",
+   "rating": 3,
+   "comment": "the host was very responsive and took feedbacks positively",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-06-26T09:49:00.000Z"
+  },
+  {
+   "id": "05ff10cf-7e98-4357-84c8-177d0739a1da",
+   "guestName": "Mohammad Habibullah",
+   "guestOrigin": "Calgary, Canada",
+   "rating": 4,
+   "comment": "The location is very calm given the noise in Dhaka. The place could better cleaned and I suggest improving the entrance to the…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-06-09T10:32:00.000Z"
+  },
+  {
+   "id": "129c5c5d-a752-4474-9a63-ec67aa612baf",
+   "guestName": "Emon",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "I had a wonderful stay at this apartment. The place was very clean, comfortable, and exactly as described in the listing…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-06-02T03:42:00.000Z"
+  },
+  {
+   "id": "f97c78e2-c1c9-45d7-bc51-196c745cf4c6",
+   "guestName": "Atisha",
+   "guestOrigin": "Nanaimo, Canada",
+   "rating": 5,
+   "comment": "Had an amazing stay at this Airbnb! The place was clean, cozy, and exactly like the pictures. The host was very friendly, responsive…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-05-11T09:36:00.000Z"
+  },
+  {
+   "id": "6f6b1c6f-b5b9-465b-8e45-6a8a801ef517",
+   "guestName": "Aumy Ahmed",
+   "guestOrigin": "Kuala Lumpur, Malaysia",
+   "rating": 5,
+   "comment": "Best of best...",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-05-03T09:22:00.000Z"
+  },
+  {
+   "id": "546792e7-b0b7-4bc9-8b34-d47096dff29d",
+   "guestName": "Airil Syahmi",
+   "guestOrigin": "Johor Bahru, Malaysia",
+   "rating": 5,
+   "comment": "Amazing place to stay with friends and family.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-04-27T08:33:00.000Z"
+  },
+  {
+   "id": "fc5982e6-bf03-4707-96e2-2fc168c6e4a6",
+   "guestName": "Mitchel",
+   "guestOrigin": "Salt Lake City, UT",
+   "rating": 5,
+   "comment": "I thoroughly enjoyed the stay. The place was great, the host was great. Me and my wife felt very comfortable here.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-04-22T10:54:00.000Z"
+  },
+  {
+   "id": "e2f79329-336b-44eb-928d-9ed76c6da21f",
+   "guestName": "Shafiul",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Great Experience!!!",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-04-19T09:34:00.000Z"
+  },
+  {
+   "id": "5082edc3-a97a-486f-b81b-c43bf5063f32",
+   "guestName": "Asif Ahmed",
+   "guestOrigin": "Rajshahi, Bangladesh",
+   "rating": 5,
+   "comment": "We had a fantastic stay! The place was exactly as described—clean, comfortable, and in a perfect location…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-04-01T07:34:00.000Z"
+  },
+  {
+   "id": "c29fab37-ff7b-4bd6-b5d8-115540bacec7",
+   "guestName": "Suhel",
+   "guestOrigin": "Birmingham, United Kingdom",
+   "rating": 5,
+   "comment": "very massive house lovely lake view very calm and quite great host thanks",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-02-18T10:47:00.000Z"
+  },
+  {
+   "id": "9d3b6591-7e90-4bef-97b9-1f7e57797cba",
+   "guestName": "Sifat",
+   "guestOrigin": "Dhaka, Bangladesh",
+   "rating": 5,
+   "comment": "Absolutely perfect stay — highly recommended!…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-01-19T09:56:00.000Z"
+  },
+  {
+   "id": "a0cb22dd-073d-46c2-b32e-5db5427e6627",
+   "guestName": "Dylan",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Great spot. Stress free stay in a spacious apartment in a good area very close to all the necessities, eateries and shopping areas…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-01-11T08:46:00.000Z"
+  },
+  {
+   "id": "93a27aee-bb16-4be3-a2d7-5c291a6158e2",
+   "guestName": "Nelson",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Was a very good place to stay, and want to thank the host for being supportive.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2026-01-04T10:51:00.000Z"
+  },
+  {
+   "id": "52cefc75-bb6b-4f00-a44c-8c6b02cae700",
+   "guestName": "Meherab",
+   "guestOrigin": "Guangzhou, China",
+   "rating": 5,
+   "comment": "absolutely pleasant experience. but they can improve the cleanliness a lit bit more.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-10-05T07:05:00.000Z"
+  },
+  {
+   "id": "8833d99a-4c44-452c-ae3f-0212b91f4fda",
+   "guestName": "Sabbir",
+   "guestOrigin": "Tongi, Bangladesh",
+   "rating": 5,
+   "comment": "great",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-09-11T08:48:00.000Z"
+  },
+  {
+   "id": "9c2e2d17-8a85-4500-8ac5-7d3408a2365a",
+   "guestName": "SM Ammar",
+   "guestOrigin": "Amadora, Portugal",
+   "rating": 3,
+   "comment": "It was a nice apartment. Close to the airport. Location was also cool. But the refrigerator wasn't properly working…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-08-28T07:10:00.000Z"
+  },
+  {
+   "id": "941dd2f6-f4f1-4005-9607-b026cfca5d49",
+   "guestName": "Mohammad Mustafa",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Our second stay in this beautiful property, as usual, everything was just as described. A nice apartment located in a calm…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-08-22T09:26:00.000Z"
+  },
+  {
+   "id": "d9a4514a-5790-4ec3-8dad-a4a6d38487d6",
+   "guestName": "Esmail",
+   "guestOrigin": "Madaripur, Bangladesh",
+   "rating": 5,
+   "comment": "This was truly one of the best Airbnb stays I’ve ever had. The room was huge and spacious, easily fitting 6–8 people…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-08-20T10:55:00.000Z"
+  },
+  {
+   "id": "bb4a4a53-fc34-423d-96d8-626027631015",
+   "guestName": "Zabed",
+   "guestOrigin": "Chattogram, Bangladesh",
+   "rating": 5,
+   "comment": "What a beautiful place to stay!Absolutely amazing..The response of the host and cooperation was top notch. Felt like home…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-08-09T07:36:00.000Z"
+  },
+  {
+   "id": "cf860fcc-3aa3-4ee0-b8de-39c1919f546a",
+   "guestName": "Zahid",
+   "guestOrigin": "Toronto, Canada",
+   "rating": 5,
+   "comment": "Friendly and helpful host. Big apartment with air-conditioned bedrooms and main living room",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-07-31T07:46:00.000Z"
+  },
+  {
+   "id": "14a655d6-75ad-4063-afc1-b367748850cc",
+   "guestName": "Sayantika",
+   "guestOrigin": "London, United Kingdom",
+   "rating": 5,
+   "comment": "Really nice place to stay, besides the lake. As a former resident of Uttara, always loved the lakeside.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-07-26T09:04:00.000Z"
+  },
+  {
+   "id": "e2de016d-a81a-4057-a736-e90575eef1f1",
+   "guestName": "Muhibbur",
+   "guestOrigin": "Khulna, Bangladesh",
+   "rating": 5,
+   "comment": "Had a wonderful stay! The place was clean, cozy, and exactly as described. The host was friendly and responsive…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-07-19T09:13:00.000Z"
+  },
+  {
+   "id": "2281f593-fe95-4576-9341-38689a70fa55",
+   "guestName": "Sani",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "comfortable, cozy, clean and easy to check in and check out.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-07-06T08:46:00.000Z"
+  },
+  {
+   "id": "aa97e159-cf47-4bfe-83d1-edc709f51cd6",
+   "guestName": "Mohammad Mustafa",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Great location! Clean apartment. Very responsive hosts. Would like to book again.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-06-29T08:11:00.000Z"
+  },
+  {
+   "id": "8c7bdd65-2601-49d4-9f3c-03224a2279bb",
+   "guestName": "Antonios",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Had a great stay at this Airbnb. The house was spacious, clean, and very comfortable—perfect for relaxing…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-06-27T07:24:00.000Z"
+  },
+  {
+   "id": "43cf7e16-bc89-488f-ac07-eaf7d80b97e9",
+   "guestName": "Md",
+   "guestOrigin": "New York, United States",
+   "rating": 5,
+   "comment": "Excellent place to stay, host is amazing and very responsive. Managed everything as asked for…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-06-25T09:18:00.000Z"
+  },
+  {
+   "id": "892c93f3-2922-4c21-b84a-2583a1dc9680",
+   "guestName": "Indrajit",
+   "guestOrigin": "Matsue, Japan",
+   "rating": 5,
+   "comment": "Great stay. The owner of the house was so nice and welcoming. The appartment is nicely decorated and in a peaceful location…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-05-30T10:21:00.000Z"
+  },
+  {
+   "id": "cdebc98c-c1e1-42c1-a0c3-fbb90588758b",
+   "guestName": "志乐",
+   "guestOrigin": null,
+   "rating": 5,
+   "comment": "Very good",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-05-23T09:25:00.000Z"
+  },
+  {
+   "id": "efc30412-4f19-4fed-be14-553d8bc683d7",
+   "guestName": "Xavier",
+   "guestOrigin": "Chicago, IL",
+   "rating": 3,
+   "comment": "The place was spacious and in a nice area away from the main street. We had a couple of issues once I arrived…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-05-16T07:05:00.000Z"
+  },
+  {
+   "id": "659fbde1-a260-4a0e-aa8e-81e91ef1d7c4",
+   "guestName": "Rafiqul",
+   "guestOrigin": "New York, NY",
+   "rating": 5,
+   "comment": "This Airbnb Perfect for Familly. Good location near airport, Shopping & restaurant. And Host response very quickly…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-03-20T10:49:00.000Z"
+  },
+  {
+   "id": "1244b355-32a5-4a92-8af3-e40d016f7a4a",
+   "guestName": "Md Mydul",
+   "guestOrigin": "Stuttgart, Germany",
+   "rating": 5,
+   "comment": "I had a wonderful stay at this Airbnb! The house was clean, cozy, and exactly as described…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-02-25T08:53:00.000Z"
+  },
+  {
+   "id": "593a69b7-ca7c-4c16-a82e-c7b8173d7431",
+   "guestName": "Billal",
+   "guestOrigin": "Lisbon, Portugal",
+   "rating": 5,
+   "comment": "It was really and unbelievably amazing to stay here, specially for the great location and well decorated apartment…",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-02-22T08:14:00.000Z"
+  },
+  {
+   "id": "726ac867-6b9c-4143-a8f1-27dd167d6bcb",
+   "guestName": "Muktar",
+   "guestOrigin": "New York, NY",
+   "rating": 5,
+   "comment": "Very nice and safe place to stay.",
+   "propertyName": "Dollevera, Sector 3",
+   "propertySlug": "dollevera-sector-3",
+   "source": "AIRBNB",
+   "createdAt": "2025-01-15T10:31:00.000Z"
   }
  ],
  "amenities": [
