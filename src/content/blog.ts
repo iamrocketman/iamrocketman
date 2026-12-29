@@ -112,7 +112,7 @@ export const POSTS: Post[] = [
         "You are two couples, or a family with grandparents. Two of the bedrooms have their own attached bathroom.",
         "You would like a bathtub.",
         "You like a run or a walk in the morning. A green path passes right in front of the building.",
-        "You like going out for breakfast. Shahi Bangla, a local breakfast spot, is near the apartment.",
+        "You like going out for breakfast. Shahi Bangla (শাহী বাংলা), a local spot for Bangladeshi food, is nearby at Sarkar Market on Road 1. It sometimes cooks a Chattogram-style mezban, and it delivers across Uttara.",
       ] },
       photo("e706b09e-95f2-4fb4-9904-1380e3a504b9", "Jogging and walking path in front of the Sector 10 apartment", 1086, 1448),
       { h: "The same at both" },
