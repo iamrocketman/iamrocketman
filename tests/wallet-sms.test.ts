@@ -133,7 +133,7 @@ describe("automatic verification", () => {
     const b = await approved();
     await sms();
     await b.pay();
-    await call("POST", "/api/account/signup", { name: "Guest Person", email: GUEST, password: "a-good-password" });
+    await call("POST", "/api/account/signup", { name: "Guest Person", email: GUEST, phone: "01712345678", password: "a-good-password" });
     const guest = (await call("POST", "/api/account/verify", { token: tokenFromEmail(GUEST, "Confirm"), password: "a-good-password" })).cookie();
     const url = `/api/account/bookings/${b.reference}/change`;
     // Date changes go by the real clock, so move the stay to 30 days from now.

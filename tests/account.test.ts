@@ -8,8 +8,11 @@ import { call, emailTo, freshDatabasePerTest, outbox, tokenFromEmail } from "./h
 
 freshDatabasePerTest();
 
-async function signupAndVerify(email: string) {
-  const r = await call("POST", "/api/account/signup", { name: "Guest Person", email, password: "a-good-password" });
+let numbers = 0;
+const newPhone = () => `017${String(++numbers).padStart(8, "0")}`;
+
+async function signupAndVerify(email: string, phone = newPhone()) {
+  const r = await call("POST", "/api/account/signup", { name: "Guest Person", email, phone, password: "a-good-password" });
   expect(r.status, r.text).toBe(202);
   const token = tokenFromEmail(email.toLowerCase(), "Confirm");
   const v = await call("POST", "/api/account/verify", { token, password: "a-good-password" });
@@ -30,7 +33,7 @@ describe("guest accounts", () => {
   it("signup, verify, login and logout", async () => {
     let r = await call("POST", "/api/account/signup", { name: "A", email: "nope", password: "short" });
     expect(r.status).toBe(422);
-    expect(Object.keys(r.json().errors).sort()).toEqual(["email", "name", "password"]);
+    expect(Object.keys(r.json().errors).sort()).toEqual(["email", "name", "password", "phone"]);
     r = await call("POST", "/api/account/signup", { name: "Rahim Uddin", email: "Rahim@Example.com", phone: "+880 1712-345678", password: "a-good-password" });
     expect(r.status).toBe(202);
     // cannot sign in before confirming the email
@@ -63,10 +66,12 @@ describe("guest accounts", () => {
     expect(me.status).toBe(200);
     expect(me.headers.get("cache-control")).toBe("no-store");
     r = await call("PATCH", "/api/account/me", { name: "Rahim U.", phone: "" }, cookie);
+    expect(Object.keys(r.json().errors)).toEqual(["phone"]);
+    r = await call("PATCH", "/api/account/me", { name: "Rahim U.", phone: "01712345678" }, cookie);
     expect(r.json().name).toBe("Rahim U.");
     // signing up again with a verified address sends a reminder, not a new account
     outbox.emails.length = 0;
-    expect((await call("POST", "/api/account/signup", { name: "Someone", email: "rahim@example.com", password: "another-password" })).status).toBe(202);
+    expect((await call("POST", "/api/account/signup", { name: "Someone", email: "rahim@example.com", phone: newPhone(), password: "another-password" })).status).toBe(202);
     expect(emailTo("rahim@example.com", "Your Lakeview Stay account").text).not.toContain("token=");
     expect((await call("POST", "/api/account/login", { email: "rahim@example.com", password: "a-good-password" })).status).toBe(200);
     expect((await call("POST", "/api/account/logout", undefined, cookie)).status).toBe(204);
@@ -84,7 +89,7 @@ describe("guest accounts", () => {
   it("an unverified signup with someone else's email sees nothing", async () => {
     const p = await makeProperty();
     await insertBooking(p, "LS-VICTIM01", "victim@example.com", "CONFIRMED", "2031-03-01", "2031-03-04");
-    expect((await call("POST", "/api/account/signup", { name: "Attacker", email: "victim@example.com", password: "attacker-password" })).status).toBe(202);
+    expect((await call("POST", "/api/account/signup", { name: "Attacker", email: "victim@example.com", phone: newPhone(), password: "attacker-password" })).status).toBe(202);
     const r = await call("POST", "/api/account/login", { email: "victim@example.com", password: "attacker-password" });
     expect(r.status).toBe(403);
     expect(r.headers.get("set-cookie")).toBeNull();
@@ -94,7 +99,7 @@ describe("guest accounts", () => {
   it("a pre-registered email cannot be taken over when the owner clicks the link", async () => {
     const p = await makeProperty();
     await insertBooking(p, "LS-VICTIM02", "victim@example.com", "CONFIRMED", "2031-03-01", "2031-03-04");
-    expect((await call("POST", "/api/account/signup", { name: "Attacker", email: "victim@example.com", password: "attacker-password" })).status).toBe(202);
+    expect((await call("POST", "/api/account/signup", { name: "Attacker", email: "victim@example.com", phone: newPhone(), password: "attacker-password" })).status).toBe(202);
     const token = tokenFromEmail("victim@example.com", "Confirm");
     for (const pw of ["victim-guesses-this", ""]) expect((await call("POST", "/api/account/verify", { token, password: pw })).status).toBe(401);
     expect((await queryOne<{ v: boolean }>("SELECT email_verified_at IS NOT NULL AS v FROM guests WHERE email = 'victim@example.com'"))!.v).toBe(false);
@@ -184,5 +189,55 @@ describe("guest accounts", () => {
     expect((await call("POST", "/api/account/reset", { token, password: "another-new-password" })).status).toBe(400);
     expect((await call("POST", "/api/account/login", { email: "reset@example.com", password: "a-good-password" })).status).toBe(401);
     expect((await call("POST", "/api/account/login", { email: "reset@example.com", password: "a-brand-new-password" })).status).toBe(200);
+  });
+
+  const signup = (email: string, phone: string) => call("POST", "/api/account/signup", { name: "Guest Person", email, phone, password: "a-good-password" });
+  const accounts = async () => (await query<{ email: string }>("SELECT email FROM guests WHERE email_verified_at IS NOT NULL ORDER BY email")).map((g) => g.email);
+
+  it("a phone number has one account, however it is typed", async () => {
+    await signupAndVerify("first@example.com", "+880 1712-345678");
+    const fresh = await signup("fresh@example.com", "01899999999");
+    for (const [i, same] of ["01712345678", "8801712345678", "+8801712 345 678"].entries()) {
+      const r = await signup(`again${i}@example.com`, same);
+      // the page never tells whose number is registered; the email does, without a link to confirm
+      expect([r.status, r.json()]).toEqual([fresh.status, fresh.json()]);
+      const m = emailTo(`again${i}@example.com`, "Your phone number already has an account").text;
+      expect(m).toContain("/account/login");
+      expect(m).not.toMatch(/token=|first@example/);
+    }
+    expect((await queryOne<{ n: number }>("SELECT count(*)::int AS n FROM guests WHERE email LIKE 'again%'"))!.n).toBe(0);
+  });
+
+  it("an unconfirmed sign-up doesn't block a number, and the first to confirm keeps it", async () => {
+    await signup("one@example.com", "01712345678");
+    await signup("two@example.com", "01712345678");
+    const verify = (email: string) => call("POST", "/api/account/verify", { token: tokenFromEmail(email, "Confirm"), password: "a-good-password" });
+    const both = await Promise.all([verify("one@example.com"), verify("two@example.com")]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(both.find((r) => r.status === 409)!.json().code).toBe("PHONE_IN_USE");
+    expect(await accounts()).toHaveLength(1);
+    // a password reset still gives the owner of the other address their account, without the number
+    const other = (await accounts())[0] === "one@example.com" ? "two@example.com" : "one@example.com";
+    await call("POST", "/api/account/forgot", { email: other });
+    const r = await call("POST", "/api/account/reset", { token: tokenFromEmail(other, "Reset"), password: "a-brand-new-password" });
+    expect([r.status, r.json().phone]).toEqual([200, ""]);
+  });
+
+  it("an account can't be moved to somebody else's number", async () => {
+    await signupAndVerify("first@example.com", "01712345678");
+    const cookie = await signupAndVerify("second@example.com", "01812345678");
+    const change = (phone: string) => call("PATCH", "/api/account/me", { name: "Guest Person", phone }, cookie);
+    const r = await change("+8801712345678");
+    expect([r.status, r.json().code, r.json().field]).toEqual([409, "PHONE_IN_USE", "phone"]);
+    expect((await change("+880 1812 345678")).status).toBe(200); // its own number, typed another way
+    expect((await change("01912345678")).status).toBe(200);
+  });
+
+  it("typing someone's phone number never shows their bookings", async () => {
+    const p = await makeProperty();
+    await insertBooking(p, "LS-VICTIM03", "victim@example.com", "CONFIRMED", "2031-03-01", "2031-03-04"); // phone +8801700000000
+    const cookie = await signupAndVerify("curious@example.com", "01700000000");
+    expect((await call("GET", "/api/account/bookings", undefined, cookie)).json()).toEqual([]);
+    expect((await call("GET", "/api/account/bookings/LS-VICTIM03", undefined, cookie)).status).toBe(404);
   });
 });

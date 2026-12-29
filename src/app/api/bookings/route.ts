@@ -3,7 +3,7 @@ import { ApiError, Errors } from "@/server/errors";
 import { body, json, route, later } from "@/server/route";
 import { audit, clientIp, enforce } from "@/server/security";
 import { clean, date, email, intRange, optText, phone, text } from "@/server/validate";
-import { optionalGuest } from "@/server/guest";
+import { optionalGuest, phoneKey } from "@/server/guest";
 import { decodeIdPhoto } from "@/server/booking/details";
 import { createBooking } from "@/server/booking/service";
 import { parseHoldKey } from "@/server/booking/holds";
@@ -77,6 +77,7 @@ export const POST = route(async (req) => {
   } else if (!(b.idPhoto ?? "").trim()) e.add("idPhoto", "Please add a photo of your NID, passport or driving licence");
   e.finish();
   await enforce(`booking:email:${guestEmail}`, 5, 3600, "You've sent several requests recently. We'll be in touch — or contact us directly.");
+  await enforce(`booking:phone:${phoneKey(guestPhone)}`, 5, 3600, "You've sent several requests recently. We'll be in touch — or contact us directly.");
 
   // Pull the latest Airbnb calendar if our copy is stale (bounded wait, best effort).
   await refreshStale(b.propertyId, 30 * 60, 6000);

@@ -2,11 +2,11 @@ import { query, queryOne } from "@/server/db";
 import { Errors } from "@/server/errors";
 import { body, optStr, route, str, later } from "@/server/route";
 import { audit, clientIp, enforce } from "@/server/security";
-import { email as vEmail, text } from "@/server/validate";
+import { email as vEmail, phone as vPhone, text } from "@/server/validate";
 import { hashPassword } from "@/server/auth";
-import { issueToken, VERIFY_TTL_SECS } from "@/server/guest";
-import { accepted, optPhone, password } from "@/server/account";
-import { guestAlreadyRegistered, guestVerifyEmail } from "@/server/notify/templates";
+import { issueToken, phoneTaken, VERIFY_TTL_SECS } from "@/server/guest";
+import { accepted, password } from "@/server/account";
+import { guestAlreadyRegistered, guestPhoneInUse, guestVerifyEmail } from "@/server/notify/templates";
 
 /** Create an account. Always answers the same way (no account enumeration). */
 export const POST = route(async (req) => {
@@ -17,7 +17,7 @@ export const POST = route(async (req) => {
   const e = new Errors();
   const name = text(e, "name", rawName, 2, 120);
   const email = vEmail(e, "email", rawEmail);
-  const phone = optPhone(e, "phone", rawPhone);
+  const phone = vPhone(e, "phone", rawPhone);
   password(e, "password", pw);
   e.finish();
   await enforce(`guest:signup:email:${email}`, 3, 3600, "We've already sent several emails to this address. Please check your inbox or try again later.");
@@ -26,6 +26,9 @@ export const POST = route(async (req) => {
     "SELECT id, name, email_verified_at IS NOT NULL AS verified FROM guests WHERE email = $1", [email]);
   if (existing?.verified) {
     later(() => guestAlreadyRegistered(email));
+  } else if (await phoneTaken(phone, null)) {
+    // Said by email, not on the page, so the form can't be used to look up whose number is registered.
+    later(() => guestPhoneInUse(email));
   } else if (existing) {
     // Nobody has proved they own this address yet: the latest sign-up wins.
     await query("UPDATE guests SET name = $2, phone = $3, password_hash = $4, updated_at = now() WHERE id = $1", [existing.id, name, phone, hash]);

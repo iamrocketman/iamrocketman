@@ -24,7 +24,7 @@ export function SignupForm() {
     }
     setPending(true);
     try {
-      await api("/api/account/signup", { json: { name: str("name"), email: str("email"), phone: str("phone") || null, password: str("password") } });
+      await api("/api/account/signup", { json: { name: str("name"), email: str("email"), phone: str("phone"), password: str("password") } });
       setSentTo(str("email").trim());
     } catch (err) {
       if (err instanceof ClientApiError) {
@@ -42,7 +42,7 @@ export function SignupForm() {
         <MailCheck className="mx-auto size-10 text-brand" aria-hidden />
         <h2 className="mt-4 text-xl font-bold">Check your email</h2>
         <p className="mt-2 text-sm text-charcoal/75">
-          We sent a link to <strong>{sentTo}</strong>. Open it to confirm your address and finish creating your account. The link works for 24 hours.
+          We sent an email to <strong>{sentTo}</strong>. Open the link in it to finish creating your account. The link works for 24 hours.
         </p>
         <p className="mt-4 text-xs text-slate">Can&apos;t find it? Check your spam folder, or <Link href="/account/login" className="font-semibold text-brand hover:underline">sign in</Link> to send a new link.</p>
       </div>
@@ -62,8 +62,9 @@ export function SignupForm() {
         <FieldError msg={errors.email} />
       </div>
       <div>
-        <label className="label" htmlFor="phone">Phone / WhatsApp (optional)</label>
-        <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+8801XXXXXXXXX" className="field" aria-invalid={!!errors.phone} />
+        <label className="label" htmlFor="phone">Phone / WhatsApp</label>
+        <input id="phone" name="phone" type="tel" required autoComplete="tel" placeholder="+8801XXXXXXXXX" className="field" aria-invalid={!!errors.phone} aria-describedby="phone-hint" />
+        <p id="phone-hint" className="mt-1 text-xs text-slate">Each phone number can have one account.</p>
         <FieldError msg={errors.phone} />
       </div>
       <div>

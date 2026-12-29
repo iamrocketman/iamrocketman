@@ -63,6 +63,7 @@ describe("branded emails", () => {
     expect((await send(() => notify.guestVerifyEmail("x@example.com", "Visit evil.example", "t"), 1))[0].text).not.toContain("evil");
     await send(() => notify.guestResetEmail("x@example.com", "X", "t"), 1);
     await send(() => notify.guestAlreadyRegistered("x@example.com"), 1);
+    await send(() => notify.guestPhoneInUse("x@example.com"), 1);
     await send(() => notify.guestWelcome("x@example.com"), 1);
     await send(() => raiseAlert({ kind: "REQUEST_EXPIRED", title: "T", message: "M", bookingId: null, key: "k" }), 1);
     expect(seen.size).toBeGreaterThan(24);

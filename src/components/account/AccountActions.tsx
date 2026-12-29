@@ -51,7 +51,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
     setErrors({});
     setMsg(null);
     try {
-      await api("/api/account/me", { method: "PATCH", json: { name: f.get("name"), phone: f.get("phone") || null } });
+      await api("/api/account/me", { method: "PATCH", json: { name: f.get("name"), phone: f.get("phone") } });
       setMsg({ text: "Saved.", tone: "ok" });
     } catch (err) {
       if (err instanceof ClientApiError && Object.keys(err.errors).length) setErrors(err.errors);
@@ -69,7 +69,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
       </div>
       <div>
         <label className="label" htmlFor="phone">Phone / WhatsApp</label>
-        <input id="phone" name="phone" type="tel" defaultValue={phone} autoComplete="tel" placeholder="+8801XXXXXXXXX" className="field" aria-invalid={!!errors.phone} />
+        <input id="phone" name="phone" type="tel" required defaultValue={phone} autoComplete="tel" placeholder="+8801XXXXXXXXX" className="field" aria-invalid={!!errors.phone} />
         <FieldError msg={errors.phone} />
       </div>
       {msg && <FormAlert msg={msg.text} tone={msg.tone} />}

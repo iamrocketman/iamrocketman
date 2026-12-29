@@ -1,7 +1,6 @@
 import "server-only";
 import { queryOne } from "./db";
 import { ApiError, type Errors } from "./errors";
-import { phone } from "./validate";
 import { GUEST_COOKIE, cookieHeader } from "./auth";
 import { GUEST_SESSION_TTL_SECS, MIN_PASSWORD, type GuestUser } from "./guest";
 import { json } from "./route";
@@ -18,10 +17,9 @@ export function password(e: Errors, field: string, v: string) {
   else if (Buffer.byteLength(v) > 200) e.add(field, "Must be at most 200 characters");
 }
 
-export function optPhone(e: Errors, field: string, v: string | null): string {
-  const s = v?.trim();
-  return s ? phone(e, field, s) : "";
-}
+export const phoneInUse = () =>
+  new ApiError(409, "PHONE_IN_USE", "This phone number already has an account. Please sign in with the email you used for it, or contact us.")
+    .withField("phone");
 
 export const publicGuest = (g: Pick<GuestUser, "id" | "email" | "name" | "phone">) => ({ id: g.id, email: g.email, name: g.name, phone: g.phone });
 

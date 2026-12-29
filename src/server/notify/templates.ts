@@ -271,6 +271,16 @@ export async function guestAlreadyRegistered(to: string) {
   await sendDirect(to, "lakeview-already-registered");
 }
 
+/** A sign-up with a phone number that already has an account, under another email. */
+export async function guestPhoneInUse(to: string) {
+  await sendDirect(to, "lakeview-general-message", {
+    SUBJECT: "Your phone number already has an account", TITLE: "This phone number already has an account",
+    MESSAGE: "You tried to create a Lakeview Stay account, but the phone number you entered already belongs to an account with a different email. " +
+      "Each phone number can have one account, so please sign in with the email you used before.\n\nNot your account, or can't remember the email? Call or WhatsApp us and we will help.",
+    BUTTON_LABEL: "Sign in", BUTTON_LINK: `${site()}/account/login`,
+  });
+}
+
 /** After a guest confirms their email address: a short welcome from hello@. */
 export async function guestWelcome(to: string) {
   await sendDirect(to, "lakeview-welcome");

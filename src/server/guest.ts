@@ -63,11 +63,35 @@ export async function peekToken(token: string, purpose: string): Promise<string 
 }
 
 /** Mark a token used and return its guest, or null if unknown, used, expired or the wrong kind. */
-export async function consumeToken(token: string, purpose: string): Promise<string | null> {
+export async function consumeToken(token: string, purpose: string, db: Db = pool()): Promise<string | null> {
   if (!token || token.length > 200) return null;
   return (await queryOne<{ guest_id: string }>(
     `UPDATE guest_tokens SET used_at = now()
       WHERE token_hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > now()
      RETURNING guest_id`,
-    [tokenHash(token), purpose]))?.guest_id ?? null;
+    [tokenHash(token), purpose], db))?.guest_id ?? null;
+}
+
+// One person can have several email addresses but keeps one phone number, so a number belongs to one
+// confirmed account. Numbers are typed by the guest and not checked by SMS: use them to spot repeats,
+// never to show somebody's bookings or sign them in.
+
+/** The same number however it was typed: +880 1712-345678 and 01712345678 are both 1712345678. */
+export const phoneKey = (phone: string) => phone.replace(/[^0-9]/g, "").slice(-10);
+/** SQL for phoneKey() of a column. */
+export const phoneKeySql = (column: string) => `right(regexp_replace(${column}, '[^0-9]', '', 'g'), 10)`;
+
+/** Does another confirmed account already use this number? */
+export async function phoneTaken(phone: string, exceptGuestId: string | null, db: Db = pool()): Promise<boolean> {
+  const key = phoneKey(phone);
+  if (!key) return false;
+  return !!(await queryOne(
+    `SELECT 1 FROM guests WHERE ${phoneKeySql("phone")} = $1 AND email_verified_at IS NOT NULL AND ($2::uuid IS NULL OR id <> $2) LIMIT 1`,
+    [key, exceptGuestId], db));
+}
+
+/** phoneTaken() inside a transaction, so that two accounts can't take one number at the same moment. */
+export async function phoneTakenLocked(phone: string, guestId: string, c: Db): Promise<boolean> {
+  await query("SELECT pg_advisory_xact_lock(hashtext($1))::text", [`lakeviewstay:guest-phone:${phoneKey(phone)}`], c);
+  return phoneTaken(phone, guestId, c);
 }

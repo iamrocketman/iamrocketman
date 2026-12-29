@@ -22,9 +22,9 @@ export function StatusLookup({ defaultReference = "" }: { defaultReference?: str
     setError("");
     setResult(null);
     try {
-      setResult(await api<Status>("/api/bookings/lookup", { json: { reference: String(f.get("reference") ?? "").trim(), email: String(f.get("email") ?? "").trim() } }));
+      setResult(await api<Status>("/api/bookings/lookup", { json: { reference: String(f.get("reference") ?? "").trim(), contact: String(f.get("contact") ?? "").trim() } }));
     } catch (err) {
-      setError(err instanceof ClientApiError && err.status === 404 ? "We couldn't find a booking with that booking number and email." : err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof ClientApiError && err.status === 404 ? "We couldn't find a booking with that booking number and email or phone number." : err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setPending(false);
     }
@@ -39,8 +39,8 @@ export function StatusLookup({ defaultReference = "" }: { defaultReference?: str
           <input id="ref" name="reference" required maxLength={20} autoComplete="off" placeholder="LS-XXXXXXXX" defaultValue={defaultReference} className="field font-mono uppercase" />
         </div>
         <div>
-          <label className="label" htmlFor="em">Email</label>
-          <input id="em" name="email" type="email" required autoComplete="email" autoFocus={!!defaultReference} className="field" />
+          <label className="label" htmlFor="contact">Email or phone number</label>
+          <input id="contact" name="contact" required maxLength={200} autoCapitalize="none" spellCheck={false} autoComplete="email" autoFocus={!!defaultReference} className="field" />
         </div>
         {error && <p role="alert" className="rounded-xl bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
         <button className="btn btn-primary w-full" disabled={pending}>

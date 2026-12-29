@@ -13,7 +13,7 @@ freshDatabasePerTest();
 const EMAIL = "guest@example.com";
 
 async function guestCookie() {
-  await call("POST", "/api/account/signup", { name: "Guest Person", email: EMAIL, password: "a-good-password" });
+  await call("POST", "/api/account/signup", { name: "Guest Person", email: EMAIL, phone: "01712345678", password: "a-good-password" });
   return (await call("POST", "/api/account/verify", { token: tokenFromEmail(EMAIL, "Confirm"), password: "a-good-password" })).cookie();
 }
 

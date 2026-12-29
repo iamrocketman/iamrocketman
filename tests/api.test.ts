@@ -72,6 +72,9 @@ describe("HTTP surface", () => {
     expect(r.text).not.toContain("Karim");
     expect(r.json()).not.toHaveProperty("idPhoto");
     expect((await call("POST", "/api/bookings/lookup", { reference, email: "other@example.com" })).status).toBe(404);
+    // the booking number works with the email or the phone number, however it is typed
+    for (const [contact, status] of [["Rahim@example.com", 200], ["01712345678", 200], ["+880 1712-345678", 200], ["01712345679", 404], ["345678", 404], ["other@example.com", 404]] as const)
+      expect((await call("POST", "/api/bookings/lookup", { reference, contact })).status, contact).toBe(status);
     const cookie = await login();
     const { id } = (await queryOne<{ id: string }>("SELECT id FROM bookings WHERE reference = $1", [reference]))!;
     r = await call("POST", `/api/admin/bookings/${id}/confirm`, { notify: false }, cookie);
@@ -97,6 +100,16 @@ describe("HTTP surface", () => {
     for (let i = 0; i < 8; i++)
       last = (await call("POST", "/api/bookings", { propertyId: p, checkIn: "x", checkOut: "y", guests: 1, guestName: "", guestEmail: "", guestPhone: "" })).status;
     expect(last).toBe(429);
+  });
+
+  it("changing the email doesn't get around the limit on requests: the phone number counts too", async () => {
+    const p = await makeProperty();
+    const ask = (i: number) => call("POST", "/api/bookings", withGuestDetails({
+      propertyId: p, checkIn: addDays(TODAY, 30 + i * 5), checkOut: addDays(TODAY, 33 + i * 5), guests: 2,
+      guestName: "Rahim Uddin", guestEmail: `rahim${i}@example.com`, guestPhone: i % 2 ? "01712345678" : "+880 1712-345678" }));
+    for (let i = 0; i < 5; i++) expect((await ask(i)).status).toBe(201);
+    const r = await ask(5);
+    expect([r.status, r.json().message]).toEqual([429, expect.stringContaining("several requests recently")]);
   });
 
   it("image upload checks magic bytes, and serves the photo", async () => {
