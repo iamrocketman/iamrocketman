@@ -2,6 +2,7 @@ import "server-only";
 import { report } from "../report";
 import { query, queryOne, pool } from "../db";
 import type { Db } from "../db";
+import type { Content } from "./branded";
 import { deliverEmail, deliverPush, type Outcome } from "./mailer";
 
 // Reliable notifications: every booking email and push is written to
@@ -50,7 +51,7 @@ export async function enqueuePushToHosts(p: Push): Promise<string[]> {
 }
 
 /** Push + optional email to the hosts, delivered now (retried later if needed). */
-export async function notifyHosts(p: Push, email: { subject: string; html: string; text: string } | null) {
+export async function notifyHosts(p: Push, email: Content | null) {
   const { adminRecipients } = await import("./templates");
   let ids: string[] = [];
   try {

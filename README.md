@@ -172,6 +172,15 @@ Migrations are in `db/migrations/` and are applied with `npm run db:migrate` (re
 | `coupons` | Coupon codes: kind (PERCENT / AMOUNT), value, max uses, expiry, active. Bookings keep `coupon_code` and `discount_amount` |
 | `admin_alerts` | Problems for a host to resolve (kind, message, booking, dedupe key, resolved by) |
 
+### Email templates in Resend
+
+Every email the site sends uses one of 26 branded templates published in Resend (aliases `lakeview-...`). Their source is `emails/`: `layout.mjs` is the shared design from the brand guidelines, `templates.mjs` the texts, senders and values. `src/server/notify/templates.ts` decides which template goes to whom, and with which values.
+
+- **Changing one:** edit `emails/`, then `node scripts/emails.mjs publish --replace ALIAS` (needs `RESEND_API_KEY` with full access). `preview`, `check` and `test` are there too. Publish new or changed values before deploying code that sends them.
+- **Editing in Resend's dashboard** also works, but `publish --replace` overwrites it, and our own copy below won't have it.
+- **If Resend refuses a template** (deleted, or it needs a value the site doesn't send), the same design is sent from the copy in the code, and the problem is reported to Sentry.
+- Resend does not escape values; `src/server/notify/branded.ts` does. The phone and WhatsApp numbers in the footer are set in `layout.mjs`, not in Admin.
+
 ## Configuration
 
 Set these in `.env.local` for development (see `.env.example`) and in the Vercel project for production. Never commit real values; `.gitignore` excludes every `.env*` file except `.env.example`.

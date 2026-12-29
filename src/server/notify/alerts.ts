@@ -1,7 +1,7 @@
 import "server-only";
 import { queryOne } from "../db";
 import { config } from "../env";
-import { esc } from "./format";
+import { branded } from "./branded";
 import { notifyHosts } from "./outbox";
 
 export type Alert = { kind: string; title: string; message: string; bookingId: string | null; key: string };
@@ -22,12 +22,9 @@ export async function raiseAlert(a: Alert): Promise<boolean> {
   if (!id) return false;
   console.warn("host alert raised:", a.kind, a.title);
   const url = "/admin/alerts";
-  const link = `${config.siteUrl}${url}`;
-  const text = `${a.title}\n\n${a.message}\n\nOpen alerts: ${link}`;
-  const html = `<p style="font-family:Arial,sans-serif;font-size:16px;font-weight:bold">${esc(a.title)}</p><p style="font-family:Arial,sans-serif">${esc(a.message)}</p><p><a href="${esc(link)}">Open alerts</a></p>`;
   await notifyHosts(
     { key: `alert:${id}`, kind: "alert", title: a.title, body: a.message, url, bookingId: a.bookingId, isAlert: true },
-    { subject: `Alert: ${a.title}`, html, text },
+    branded("lakeview-host-notice", { SUBJECT: `Alert: ${a.title}`, TITLE: a.title, DETAILS: a.message, ACTION_LINK: `${config.siteUrl}${url}` }),
   );
   return true;
 }

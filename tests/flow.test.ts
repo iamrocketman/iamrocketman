@@ -88,12 +88,12 @@ describe("approval and payment", () => {
     r = await post(host, id, "verify-payment");
     expect(r.json().status, r.text).toBe("CONFIRMED");
     const conf = outbox.emails.find((m) => m.to === "guest@example.com" && m.subject === `Booking confirmed – your booking number is ${ref}`);
-    expect(conf?.text).toContain(`YOUR BOOKING NUMBER: ${ref}`);
+    expect(conf?.text).toContain(`Your booking number\n${ref}`);
     expect(conf?.text).toContain(`/booking/status?ref=${ref}`);
     expect(conf?.text).toContain("Paid: ");
     // The full address, map and house rules arrive with the confirmation, right after payment is verified.
     expect(conf?.text).toContain("Address: House 12, Road 7, Uttara Sector 10, Dhaka");
-    expect(conf?.text).toContain("Map: https://www.google.com/maps/search/?api=1&query=23.87,90.39");
+    expect(conf?.text).toContain("Open the address in Google Maps: https://www.google.com/maps/search/?api=1&query=23.87,90.39");
     expect(conf?.text).toContain("House rules");
     expect(conf?.text).toContain("No smoking");
     expect((await post(host, id, "verify-payment")).json().code).toBe("ALREADY_HANDLED");

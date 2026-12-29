@@ -12,7 +12,8 @@ import { purgeOldIdPhotos } from "./booking/details";
 import { raiseAlert } from "./notify/alerts";
 import { notifyHosts, pruneOutbox, runDue } from "./notify/outbox";
 import * as notify from "./notify/templates";
-import { esc, dhakaDateTime, shortDate, longDate } from "./notify/format";
+import { branded } from "./notify/branded";
+import { dhakaDateTime, shortDate, longDate } from "./notify/format";
 import { looksLikeReservation, syncAll } from "./calendar/sync";
 import { claimReviewRequests } from "./reviews";
 import { expireChanges } from "./booking/changes";
@@ -94,14 +95,9 @@ async function run() {
     for (const w of waiting) {
       const title = `Request waiting ${hours} hours`;
       const body = `${w.reference}: ${w.first}, ${w.prop}, ${shortDate(w.check_in)} to ${shortDate(w.check_out)}. It expires 24 hours after it was sent.`;
-      const link = `${config.siteUrl}/admin`;
       await notifyHosts(
         { key: `remind${hours}h:${w.id}`, kind: "request_reminder", title, body, url: "/admin", bookingId: w.id, isAlert: false },
-        {
-          subject: `Reminder: request ${w.reference} is waiting`,
-          html: `<p><b>${esc(title)}</b></p><p>${esc(body)}</p><p><a href="${esc(link)}">Open the inbox</a></p>`,
-          text: `${title}\n\n${body}\n\nAnswer it: ${link}`,
-        },
+        branded("lakeview-host-notice", { SUBJECT: `Reminder: request ${w.reference} is waiting`, TITLE: title, DETAILS: body, ACTION_LINK: `${config.siteUrl}/admin` }),
       );
     }
   }
