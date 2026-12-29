@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Building2, CalendarCheck, CircleHelp, Compass, MapPin, Menu, Phone, Star, UserRound, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, CalendarCheck, CircleHelp, Compass, MapPin, Menu, Phone, Star, UserRound, X, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string };
 
@@ -12,6 +12,7 @@ type Item = { href: string; label: string };
 const ICONS: Record<string, LucideIcon> = {
   "/properties": Building2,
   "/uttara": Compass,
+  "/blog": BookOpen,
   "/#location": MapPin,
   "/reviews": Star,
   "/#faq": CircleHelp,

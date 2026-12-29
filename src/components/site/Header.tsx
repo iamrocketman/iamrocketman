@@ -8,6 +8,7 @@ import { MobileNav } from "./MobileNav";
 const NAV = [
   { href: "/properties", label: "Apartments" },
   { href: "/uttara", label: "Uttara guide" },
+  { href: "/blog", label: "Blog" },
   { href: "/#location", label: "Location" },
   { href: "/reviews", label: "Reviews" },
   { href: "/#faq", label: "FAQ" },
@@ -21,7 +22,7 @@ export function Header({ phone, signedIn = false }: { phone?: string; signedIn?:
         <Link href="/" className="flex shrink-0 items-center" aria-label="Lakeview Stay home">
           <Image src="/brand/logo.svg" alt="Lakeview Stay" width={1276} height={334} priority className="h-9 w-auto" />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-9 text-[0.95rem] font-medium lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-6 text-[0.95rem] font-medium lg:flex xl:gap-9">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="text-charcoal/70 transition-colors hover:text-charcoal">
               {n.label}

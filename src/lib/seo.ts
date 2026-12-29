@@ -5,6 +5,7 @@
  * directly and every page documents the same business in the same words.
  */
 import type { PropertyDetail, PublicProperty, PublicSettings, ReviewDto } from "./api";
+import type { Post } from "@/content/blog";
 import { formatBDT } from "./pricing";
 
 /** The public origin, without a trailing slash. `www` redirects to the bare domain. */
@@ -246,5 +247,23 @@ export function apartmentJsonLd(p: PropertyDetail): JsonLd {
           })),
         }
       : {}),
+  };
+}
+
+export function blogPostingJsonLd(post: Post, s: PublicSettings): JsonLd {
+  const url = absoluteUrl(`/blog/${post.slug}`);
+  const owner = { "@type": "Organization", "@id": ORGANIZATION_ID, name: s.businessName || "Lakeview Stay", url: SITE_URL };
+  return {
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    headline: post.title,
+    description: post.description,
+    image: absoluteUrl(post.cover.src),
+    datePublished: post.date,
+    dateModified: post.updated ?? post.date,
+    inLanguage: "en",
+    mainEntityOfPage: url,
+    author: owner,
+    publisher: owner,
   };
 }

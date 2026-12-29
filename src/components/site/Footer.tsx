@@ -39,6 +39,7 @@ export function Footer({ s }: { s: PublicSettings }) {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link className="hover:text-white" href="/properties">All apartments</Link></li>
             <li><Link className="hover:text-white" href="/uttara">Uttara stay guide</Link></li>
+            <li><Link className="hover:text-white" href="/blog">Blog</Link></li>
             <li><Link className="hover:text-white" href="/booking/status">Check booking status</Link></li>
             <li><Link className="hover:text-white" href="/#faq">FAQ</Link></li>
           </ul>
