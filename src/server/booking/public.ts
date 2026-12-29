@@ -2,7 +2,7 @@ import "server-only";
 import { addDays, todayIn } from "../dates";
 import { cached, DATES_TAG } from "../cache";
 import { report } from "../report";
-import { unavailableRanges, type DateRange } from "./availability";
+import { publicDates, type DateRange, type PublicHold } from "./availability";
 
 /** How far ahead the public calendar goes. */
 export const PUBLIC_DAYS = 400;
@@ -11,14 +11,16 @@ const MAX_AGE_MS = 10 * 60_000;
 /** After a failed read, leave the database alone for this long, so visitors don't queue up behind it. */
 const REST_MS = 10_000;
 
-type Copy = { from: string; unavailable: DateRange[]; checkedAt: string };
+/** `holds` is missing from copies cached before holds existed. */
+type Copy = { from: string; unavailable: DateRange[]; holds?: PublicHold[]; checkedAt: string };
 
 /**
  * Booked dates for the public pages.
  * `known: false` = no copy at all: the page must say so, never show the dates as free.
+ * `holds`        = dates other visitors are booking right now; each is free again after its `until`.
  * `stale: true`  = the database is unreachable and this is the last good copy, from `checkedAt`.
  */
-export type PublicAvailability = { today: string; unavailable: DateRange[]; known: boolean; stale: boolean; checkedAt: string | null };
+export type PublicAvailability = { today: string; unavailable: DateRange[]; holds: PublicHold[]; known: boolean; stale: boolean; checkedAt: string | null };
 
 const reading = new Map<string, Promise<Copy>>();
 let restUntil = 0;
@@ -32,7 +34,7 @@ function readDates(propertyId: string, tz: string): Promise<Copy> {
     try {
       const checkedAt = new Date().toISOString();
       const from = todayIn(tz);
-      return { from, unavailable: await unavailableRanges(propertyId, from, addDays(from, PUBLIC_DAYS)), checkedAt };
+      return { from, ...(await publicDates(propertyId, from, addDays(from, PUBLIC_DAYS))), checkedAt };
     } catch (e) {
       restUntil = Date.now() + REST_MS;
       report("dates", e);
@@ -48,14 +50,16 @@ function readDates(propertyId: string, tz: string): Promise<Copy> {
 
 export async function availabilityFor(propertyId: string, tz: string): Promise<PublicAvailability> {
   const today = todayIn(tz);
-  const answer = (c: Copy, stale: boolean) => ({ today, unavailable: c.unavailable.filter((r) => r.end > today), known: true, stale, checkedAt: c.checkedAt });
+  // Holds are checked against the clock here, so a cached copy never keeps one past its time.
+  const holds = (c: Copy) => (c.holds ?? []).filter((h) => Date.parse(h.until) > Date.now());
+  const answer = (c: Copy, stale: boolean) => ({ today, unavailable: c.unavailable.filter((r) => r.end > today), holds: holds(c), known: true, stale, checkedAt: c.checkedAt });
   const copy = await cached(`dates:${propertyId}`, () => readDates(propertyId, tz), DATES_TAG)().catch(() => null);
   if (copy && Date.now() - Date.parse(copy.checkedAt) < MAX_AGE_MS) return answer(copy, false);
   // No copy, or an old one (a quiet spell with no visitors to refresh it): read live.
   try {
     return answer(await readDates(propertyId, tz), false);
   } catch {
-    return copy ? answer(copy, true) : { today, unavailable: [], known: false, stale: false, checkedAt: null };
+    return copy ? answer(copy, true) : { today, unavailable: [], holds: [], known: false, stale: false, checkedAt: null };
   }
 }
 

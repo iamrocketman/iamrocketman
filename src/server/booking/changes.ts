@@ -4,6 +4,7 @@ import { query, queryOne, tx, type Db, pool } from "../db";
 import { ApiError } from "../errors";
 import { parseTz } from "../dates";
 import { findConflicts, lockPropertyCalendar } from "./availability";
+import { refuseIfHeld } from "./holds";
 import { expireStaleHolds, unavailableError } from "./service";
 import { BOOKING_COLS, type BookingRow } from "./model";
 import { checkStayRules, quote } from "./rules";
@@ -107,6 +108,7 @@ async function plan(db: Db, b: BookingRow, checkIn: string, checkOut: string): P
   if (checkIn <= today) throw new ApiError(422, "RULE_VIOLATION", "Choose a check-in date from tomorrow on.").withField("checkIn");
   const conflicts = await findConflicts(b.property_id, checkIn, checkOut, b.id, db);
   if (conflicts.length) throw unavailableError("Sorry, those dates are not free. Please choose other dates.", conflicts);
+  await refuseIfHeld(b.property_id, checkIn, checkOut, null, db);
   // Today's prices for the new stay; a coupon's discount stays with the booking.
   const price = quote(p.nightly_price > 0 ? p.nightly_price : b.nightly_rate, p.cleaning_fee, checkIn, checkOut);
   if (!price) throw ApiError.badRequest("Invalid stay length");

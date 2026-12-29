@@ -6,6 +6,7 @@ import { clean, date, email, intRange, optText, phone, text } from "@/server/val
 import { optionalGuest } from "@/server/guest";
 import { decodeIdPhoto } from "@/server/booking/details";
 import { createBooking } from "@/server/booking/service";
+import { parseHoldKey } from "@/server/booking/holds";
 import { unavailableRanges } from "@/server/booking/availability";
 import { addDays, todayIn } from "@/server/dates";
 import { refreshStale } from "@/server/calendar/sync";
@@ -17,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Body = {
   propertyId: string; checkIn: string; checkOut: string; guests: number; guestName: string; guestEmail: string; guestPhone: string;
   guestMessage?: string | null; homeAddress?: string; emergencyName?: string; emergencyPhone?: string; otherAdults?: string[];
-  idPhoto?: string; acceptTerms?: boolean; website?: string | null;
+  idPhoto?: string; acceptTerms?: boolean; website?: string | null; holdKey?: string | null;
 };
 
 function shape(b: unknown): Body {
@@ -26,7 +27,7 @@ function shape(b: unknown): Body {
   for (const f of ["propertyId", "checkIn", "checkOut", "guestName", "guestEmail", "guestPhone"]) if (typeof o[f] !== "string") throw bad(f);
   if (!UUID.test(o.propertyId as string)) throw bad("propertyId");
   if (!Number.isInteger(o.guests) || Math.abs(o.guests as number) > 2 ** 31) throw bad("guests");
-  for (const f of ["guestMessage", "website"]) if (o[f] !== undefined && o[f] !== null && typeof o[f] !== "string") throw bad(f);
+  for (const f of ["guestMessage", "website", "holdKey"]) if (o[f] !== undefined && o[f] !== null && typeof o[f] !== "string") throw bad(f);
   for (const f of ["homeAddress", "emergencyName", "emergencyPhone", "idPhoto"]) if (o[f] !== undefined && typeof o[f] !== "string") throw bad(f);
   if (o.otherAdults !== undefined && !(Array.isArray(o.otherAdults) && o.otherAdults.every((x) => typeof x === "string"))) throw bad("otherAdults");
   if (o.acceptTerms !== undefined && typeof o.acceptTerms !== "boolean") throw bad("acceptTerms");
@@ -87,6 +88,7 @@ export const POST = route(async (req) => {
         propertyId: b.propertyId, checkIn: checkIn!, checkOut: checkOut!, guests: b.guests, guestName, guestEmail, guestPhone, guestMessage,
         internalNotes: null, guestId: account?.id ?? null,
         details: photo && { homeAddress, emergencyName, emergencyPhone, otherAdults, idPhoto: photo.bytes, idPhotoType: photo.type },
+        holdKey: parseHoldKey(b.holdKey),
       },
       "WEBSITE",
       false,

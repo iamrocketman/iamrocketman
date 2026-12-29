@@ -2803,7 +2803,7 @@
             }
           },
           "409": {
-            "description": "Dates unavailable; `data.unavailable` holds fresh ranges",
+            "description": "Dates unavailable; `data.unavailable` holds fresh ranges; DATES_HELD when another visitor is booking them right now",
             "content": {
               "application/json": {
                 "schema": {
@@ -3485,6 +3485,92 @@
           }
         }
       }
+    },
+    "/api/holds": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Keep the chosen dates for 5 minutes while the visitor fills in the form.",
+        "operationId": "hold_dates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DATES_UNAVAILABLE (booked) or DATES_HELD (another visitor is booking them)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Give held dates back early.",
+        "operationId": "release_hold",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldReleaseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3930,6 +4016,7 @@
         "required": [
           "today",
           "unavailable",
+          "holds",
           "known",
           "stale",
           "checkedAt"
@@ -3959,6 +4046,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DateRange"
+            }
+          },
+          "holds": {
+            "type": "array",
+            "description": "Dates other visitors are booking right now, each free again after `until`",
+            "items": {
+              "$ref": "#/components/schemas/DateHold"
             }
           }
         }
@@ -4551,6 +4645,13 @@
               "null"
             ],
             "description": "Honeypot — must be empty"
+          },
+          "holdKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of this visitor's hold on the dates (`POST /api/holds`)"
           }
         }
       },
@@ -7304,6 +7405,100 @@
           }
         ],
         "description": "A booking plus the guest's payment link, returned once when the link is made, so the host\ncan also send it by WhatsApp (only its hash is stored, so it can't be shown again later)."
+      },
+      "DateHold": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "until"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "description": "exclusive"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HoldBody": {
+        "type": "object",
+        "required": [
+          "propertyId",
+          "checkIn",
+          "checkOut",
+          "key"
+        ],
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkIn": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "checkOut": {
+            "type": "string",
+            "description": "YYYY-MM-DD (checkout day, exclusive)"
+          },
+          "key": {
+            "type": "string",
+            "description": "The browser tab's secret, 32 to 64 hex characters. Each key has one hold"
+          }
+        }
+      },
+      "HoldReleaseBody": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The browser tab's secret, 32 to 64 hex characters. Each key has one hold"
+          }
+        }
+      },
+      "HoldDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "checkIn",
+          "checkOut",
+          "secondsLeft"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkIn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOut": {
+            "type": "string",
+            "format": "date"
+          },
+          "secondsLeft": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       }
     }
   },

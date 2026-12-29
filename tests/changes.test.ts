@@ -95,6 +95,11 @@ describe("guest changes dates", () => {
     expect([taken.status, taken.json().code]).toEqual([409, "DATES_UNAVAILABLE"]);
     const preview = await call("POST", "/api/account/bookings/LS-MOVE1/change", { checkIn: await plus(2), checkOut: await plus(4), preview: true }, cookie);
     expect([preview.status, preview.json().plan.difference, preview.json().plan.refund]).toEqual([200, -5000, 5000]);
+    // Another visitor is filling in the form for those nights: the guest has to wait.
+    await query("INSERT INTO date_holds (property_id, check_in, check_out, key_hash, expires_at) VALUES ($1, $2, $3, 'someone', now() + interval '5 minutes')", [p, await plus(3), await plus(5)]);
+    const held = await call("POST", "/api/account/bookings/LS-MOVE1/change", { checkIn: await plus(2), checkOut: await plus(4) }, cookie);
+    expect([held.status, held.json().code]).toEqual([409, "DATES_HELD"]);
+    await query("DELETE FROM date_holds");
     const r = await call("POST", "/api/account/bookings/LS-MOVE1/change", { checkIn: await plus(2), checkOut: await plus(4) }, cookie);
     expect([r.status, r.json().checkIn, r.json().nights, r.json().totalAmount, r.json().refundDue]).toEqual([200, await plus(2), 2, 10000, 5000]);
     expect(outbox.emails.some((m) => m.to === EMAIL && m.subject.startsWith("New dates confirmed"))).toBe(true);

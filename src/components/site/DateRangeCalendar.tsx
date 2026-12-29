@@ -29,6 +29,7 @@ export function DateRangeCalendar({
   maxNights,
   onChange,
   months = 2,
+  openAt,
 }: {
   today: ISODate;
   unavailable: Range[];
@@ -38,8 +39,10 @@ export function DateRangeCalendar({
   maxNights: number;
   onChange: (checkIn: ISODate | null, checkOut: ISODate | null) => void;
   months?: number;
+  /** Month to open on when no check-in is chosen (default: this month). */
+  openAt?: ISODate | null;
 }) {
-  const [view, setView] = useState<ISODate>(startOfMonth(checkIn ?? today));
+  const [view, setView] = useState<ISODate>(startOfMonth(checkIn ?? openAt ?? today));
   const [hover, setHover] = useState<ISODate | null>(null);
 
   const blocked = useMemo(() => {

@@ -176,6 +176,7 @@ export async function daily() {
   const purged = await purgeOldIdPhotos(pool()).catch(() => 0);
   await pruneOutbox().catch(() => {});
   await query("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'").catch(() => {});
+  await query("DELETE FROM date_holds WHERE expires_at < now()").catch(() => {});
   await query("DELETE FROM sessions WHERE expires_at < now()").catch(() => {});
   await query("DELETE FROM calendar_sync_logs WHERE started_at < now() - interval '90 days'").catch(() => {});
   return { calendars: results.length, calendarFailures: results.filter((r) => !r.ok).length, completed, purgedIdPhotos: purged };

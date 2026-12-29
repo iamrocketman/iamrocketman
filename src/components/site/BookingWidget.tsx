@@ -10,6 +10,8 @@ import { formatDate, isValidISODate, nightsBetween, type ISODate } from "@/lib/d
 import { formatBDT } from "@/lib/pricing";
 import { DateRangeCalendar, type Range } from "./DateRangeCalendar";
 import { GuestDetailsFields } from "./GuestDetailsFields";
+import { HoldTimer } from "./HoldTimer";
+import { forgetHold, holdKey, savedHold, useDateHold } from "./useDateHold";
 import { formatTime } from "@/lib/dates";
 
 export type WidgetProperty = {
@@ -53,6 +55,8 @@ export function BookingWidget({
   const initialUnavailable: Range[] = availability.unavailable;
   const today: ISODate = availability.today;
   const [unavailable, setUnavailable] = useState(initialUnavailable);
+  // Dates other visitors are booking right now; each comes back when its 5 minutes are up.
+  const [holds, setHolds] = useState(availability.holds);
   // `known: false`: the booked dates could not be read, so no calendar is shown (never "all free").
   const [dates, setDates] = useState({ known: availability.known, stale: availability.stale, checkedAt: availability.checkedAt });
   const [checking, setChecking] = useState(false);
@@ -63,7 +67,10 @@ export function BookingWidget({
     setChecking(true);
     try {
       const a = await api<Schemas["AvailabilityDto"]>(`/api/properties/${encodeURIComponent(p.slug)}/availability`);
-      if (a.known) setUnavailable(a.unavailable);
+      if (a.known) {
+        setUnavailable(a.unavailable);
+        setHolds(a.holds);
+      }
       setDates((d) => (a.known || !d.known ? { known: a.known, stale: a.stale, checkedAt: a.checkedAt } : d));
     } catch {
       // still unreachable: the message stays
@@ -80,6 +87,57 @@ export function BookingWidget({
   const [showCal, setShowCal] = useState(!validInitial);
   const [state, setState] = useState<BookingActionState>({ status: "idle" });
   const [pending, setPending] = useState(false);
+  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
+  const ruleError = useMemo(() => {
+    if (!checkIn || !checkOut) return null;
+    if (nights < p.minNights) return `Minimum stay is ${p.minNights} night${p.minNights > 1 ? "s" : ""}`;
+    if (nights > p.maxNights) return `Maximum stay is ${p.maxNights} nights`;
+    if (!rangeIsFree(unavailable, checkIn, checkOut)) return "Some of these dates are unavailable";
+    return null;
+  }, [checkIn, checkOut, nights, p, unavailable]);
+  const bookable = p.nightlyPrice > 0;
+  const datesOk = !!checkIn && !!checkOut && !ruleError;
+  // Once shown, the form stays mounted (hidden while dates are being changed), so nothing typed is lost.
+  const [formOpened, setFormOpened] = useState(false);
+  if (datesOk && !formOpened) setFormOpened(true);
+
+  const [lastCheckIn, setLastCheckIn] = useState<ISODate | null>(null);
+  function chooseAgain() {
+    setLastCheckIn(checkIn);
+    setCheckIn(null);
+    setCheckOut(null);
+    setShowCal(true);
+  }
+  // Choosing dates keeps them for 5 minutes; the countdown is in <HoldTimer>.
+  const holdable = bookable && dates.known && datesOk;
+  const { hold, expired, renew } = useDateHold(p.id, holdable ? checkIn : null, holdable ? checkOut : null, (message) => {
+    chooseAgain();
+    setState({ status: "error", message });
+    void checkDates();
+  });
+  const timeUp = expired && !pending;
+  // Back from a reload or the sign-in page: carry on with the same dates and the time that is left.
+  useEffect(() => {
+    if (validInitial) return;
+    const s = savedHold(p.id);
+    if (!s || !rangeIsFree(initialUnavailable, s.checkIn, s.checkOut)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage can only be read after hydration
+    setCheckIn(s.checkIn);
+    setCheckOut(s.checkOut);
+    setShowCal(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+  // Free other visitors' dates in the calendar as soon as their time is up.
+  useEffect(() => {
+    if (!holds.length) return;
+    const next = Math.min(...holds.map((h) => Date.parse(h.until)));
+    const t = setTimeout(() => setHolds((hs) => hs.filter((h) => Date.parse(h.until) > Date.now())), Math.max(0, next - Date.now()) + 500);
+    return () => clearTimeout(t);
+  }, [holds]);
+  const holdId = hold?.id;
+  const [ownIds, setOwnIds] = useState<string[]>([]);
+  if (holdId && !ownIds.includes(holdId)) setOwnIds([...ownIds, holdId]);
+  const othersHolds = holds.filter((h) => !ownIds.includes(h.id));
   // Signed-in guests: details filled in from their account, booking linked to it.
   const [account, setAccount] = useState<Schemas["GuestUser"] | null>(null);
   const pathname = usePathname();
@@ -134,8 +192,10 @@ export function BookingWidget({
           idPhoto: str("idPhoto"),
           acceptTerms: f.get("acceptTerms") === "on",
           website: str("website") || null,
+          holdKey: holdKey(),
         },
       });
+      forgetHold();
       track("booking_requested", { apartment: p.slug, nights: r.nights, guests: r.guests, total: r.totalAmount });
       setState({ status: "success", reference: r.reference, checkIn: r.checkIn, checkOut: r.checkOut, nights: r.nights, guests: r.guests, total: r.totalAmount, deposit: r.depositAmount, balance: r.balanceAmount, email: str("guestEmail") });
     } catch (err) {
@@ -145,9 +205,10 @@ export function BookingWidget({
         if (err.code === "DATES_UNAVAILABLE" && fresh) {
           // Someone else got these dates: refresh the calendar and ask for new dates.
           setUnavailable(fresh);
-          setCheckIn(null);
-          setCheckOut(null);
-          setShowCal(true);
+          chooseAgain();
+        } else if (err.code === "DATES_HELD") {
+          chooseAgain();
+          void checkDates();
         }
         setState({ status: "error", message: err.message, errors: err.errors, unavailable: err.code === "DATES_UNAVAILABLE" ? fresh : undefined });
       } else {
@@ -163,15 +224,6 @@ export function BookingWidget({
     if (state.status === "error") errRef.current?.focus();
   }, [state]);
 
-  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
-  const ruleError = useMemo(() => {
-    if (!checkIn || !checkOut) return null;
-    if (nights < p.minNights) return `Minimum stay is ${p.minNights} night${p.minNights > 1 ? "s" : ""}`;
-    if (nights > p.maxNights) return `Maximum stay is ${p.maxNights} nights`;
-    if (!rangeIsFree(unavailable, checkIn, checkOut)) return "Some of these dates are unavailable";
-    return null;
-  }, [checkIn, checkOut, nights, p, unavailable]);
-  const bookable = p.nightlyPrice > 0;
   const subtotal = nights * p.nightlyPrice;
   const total = subtotal + (nights ? p.cleaningFee : 0);
   const fe = state.status === "error" ? state.errors ?? {} : {};
@@ -286,24 +338,41 @@ export function BookingWidget({
             <div className="rounded-2xl border border-line p-4">
               <DateRangeCalendar
                 today={today}
-                unavailable={unavailable}
+                unavailable={othersHolds.length ? [...unavailable, ...othersHolds] : unavailable}
                 checkIn={checkIn}
                 checkOut={checkOut}
                 minNights={p.minNights}
                 maxNights={p.maxNights}
                 months={1}
+                openAt={lastCheckIn}
                 onChange={(a, b) => {
                   setCheckIn(a);
                   setCheckOut(b);
                   if (a && b) {
                     setShowCal(false);
+                    setState({ status: "idle" });
                     track("dates_selected", { apartment: p.slug, nights: nightsBetween(a, b) });
                   }
                 }}
               />
+              {othersHolds.length > 0 && (
+                <p className="mt-3 text-xs text-slate">Another guest is booking some dates right now. If they don&apos;t finish within 5 minutes, those dates open again here.</p>
+              )}
             </div>
           )}
           {(fe.checkIn || fe.checkOut || ruleError) && <p className="text-sm text-brand">{fe.checkIn || fe.checkOut || ruleError}</p>}
+
+          {hold && !expired && <HoldTimer key={hold.until} until={hold.until} />}
+          {timeUp && (
+            <div className="sticky top-24 z-20 rounded-2xl border border-brand/30 bg-brand-soft p-4 text-sm text-brand-dark shadow-sm" role="alert">
+              <strong className="block">Your 5 minutes are up</strong>
+              These dates are free for other guests again. What you typed is still here.
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={renew} className="btn btn-primary btn-sm">Keep them 5 more minutes</button>
+                <button type="button" onClick={chooseAgain} className="btn btn-ghost btn-sm">Choose other dates</button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="label" htmlFor="bw-guests">Guests</label>
@@ -331,8 +400,8 @@ export function BookingWidget({
             </dl>
           )}
 
-          {checkIn && checkOut && !ruleError && (
-            <fieldset className="space-y-3 border-t border-line pt-4">
+          {formOpened && (
+            <fieldset hidden={!datesOk} className="space-y-3 border-t border-line pt-4">
               <legend className="mb-2 font-display font-bold">Your details</legend>
               {account ? (
                 <p className="flex items-start gap-2 rounded-xl bg-ivory p-3 text-sm">
@@ -369,7 +438,7 @@ export function BookingWidget({
               </div>
             </fieldset>
           )}
-          {checkIn && checkOut && !ruleError && <GuestDetailsFields guests={guests} errors={fe} />}
+          {formOpened && <div hidden={!datesOk}><GuestDetailsFields guests={guests} errors={fe} /></div>}
 
           {state.status === "error" && (
             <p ref={errRef} tabIndex={-1} role="alert" className="rounded-xl bg-brand-soft p-3 text-sm font-medium text-brand-dark">
@@ -377,8 +446,8 @@ export function BookingWidget({
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary w-full py-3.5 text-base" disabled={pending || !checkIn || !checkOut || !!ruleError}>
-            {pending ? <><Loader2 className="size-4 animate-spin" /> Checking availability…</> : checkIn && checkOut ? "Request to book" : "Select dates"}
+          <button type="submit" className="btn btn-primary w-full py-3.5 text-base" disabled={pending || !datesOk || timeUp}>
+            {pending ? <><Loader2 className="size-4 animate-spin" /> Checking availability…</> : timeUp ? "Time is up" : checkIn && checkOut ? "Request to book" : "Select dates"}
           </button>
           <p className="text-center text-xs text-slate">
             You won&apos;t be charged now. Check-in from {formatTime(p.checkInTime)} · check-out by {formatTime(p.checkOutTime)}.

@@ -4,9 +4,14 @@ import { HELD_STATUSES } from "./rules";
 
 export type Conflict = { kind: "booking" | "external" | "block"; id: string; start: string; end: string; label: string };
 export type DateRange = { start: string; end: string };
+/** Dates another visitor is booking, free again after `until`. `id` is public; the visitor's key is not. */
+export type PublicHold = { id: string; start: string; end: string; until: string };
 
-export async function findConflicts(propertyId: string, checkIn: string, checkOut: string, excludeBooking: string | null, db: Db = pool()): Promise<Conflict[]> {
-  const rows = await query<{ kind: string; id: string; start: string; end: string; label: string }>(
+type CalendarRow = { kind: Conflict["kind"] | "hold"; id: string; start: string; end: string; label: string };
+
+/** Everything on the calendar between two dates, in one read. Visitors' 5-minute holds only when asked for. */
+function calendarRows(propertyId: string, checkIn: string, checkOut: string, excludeBooking: string | null, withHolds: boolean, db: Db): Promise<CalendarRow[]> {
+  return query<CalendarRow>(
     `SELECT 'booking' AS kind, id, check_in AS start, check_out AS "end", 'Direct booking ' || reference AS label
        FROM bookings
       WHERE property_id = $1 AND status IN ${HELD_STATUSES}
@@ -29,10 +34,18 @@ export async function findConflicts(propertyId: string, checkIn: string, checkOu
      SELECT 'block', id, start_date, end_date, 'Manual block' || COALESCE(': ' || NULLIF(reason, ''), '')
        FROM blocked_dates
       WHERE property_id = $1 AND start_date < $3 AND end_date > $2
+     UNION ALL
+     SELECT 'hold', id, check_in, check_out, to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+       FROM date_holds
+      WHERE $5 AND property_id = $1 AND expires_at > now() AND check_in < $3 AND check_out > $2
      ORDER BY 3`,
-    [propertyId, checkIn, checkOut, excludeBooking],
+    [propertyId, checkIn, checkOut, excludeBooking, withHolds],
     db,
   );
+}
+
+export async function findConflicts(propertyId: string, checkIn: string, checkOut: string, excludeBooking: string | null, db: Db = pool()): Promise<Conflict[]> {
+  const rows = await calendarRows(propertyId, checkIn, checkOut, excludeBooking, false, db);
   return rows.map((r) => ({ kind: r.kind as Conflict["kind"], id: r.id, start: r.start, end: r.end, label: r.label }));
 }
 
@@ -49,8 +62,19 @@ export function mergeRanges(ranges: DateRange[]): DateRange[] {
 }
 
 export async function unavailableRanges(propertyId: string, from: string, to: string, db: Db = pool()): Promise<DateRange[]> {
-  const c = await findConflicts(propertyId, from, to, null, db);
-  return mergeRanges(c.map((x) => ({ start: x.start > from ? x.start : from, end: x.end < to ? x.end : to })));
+  return clip(await findConflicts(propertyId, from, to, null, db), from, to);
+}
+
+const clip = (rows: DateRange[], from: string, to: string) =>
+  mergeRanges(rows.map((x) => ({ start: x.start > from ? x.start : from, end: x.end < to ? x.end : to })));
+
+/** Booked dates and visitors' holds for the public calendar, in one read. */
+export async function publicDates(propertyId: string, from: string, to: string, db: Db = pool()): Promise<{ unavailable: DateRange[]; holds: PublicHold[] }> {
+  const rows = await calendarRows(propertyId, from, to, null, true, db);
+  return {
+    unavailable: clip(rows.filter((r) => r.kind !== "hold"), from, to),
+    holds: rows.filter((r) => r.kind === "hold").map((r) => ({ id: r.id, start: r.start, end: r.end, until: r.label })),
+  };
 }
 
 /** Serialise bookings per property for the rest of the transaction (prevents double booking). */

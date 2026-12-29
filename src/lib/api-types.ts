@@ -1368,6 +1368,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the chosen dates for 5 minutes while the visitor fills in the form. */
+        post: operations["hold_dates"];
+        /** Give held dates back early. */
+        delete: operations["release_hold"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1511,6 +1529,8 @@ export interface components {
              */
             today: string;
             unavailable: components["schemas"]["DateRange"][];
+            /** @description Dates other visitors are booking right now, each free again after `until` */
+            holds: components["schemas"]["DateHold"][];
         };
         BlockBody: {
             /** @description exclusive */
@@ -1712,6 +1732,8 @@ export interface components {
             propertyId: string;
             /** @description Honeypot — must be empty */
             website?: string | null;
+            /** @description The key of this visitor's hold on the dates (`POST /api/holds`) */
+            holdKey?: string | null;
         };
         BookingStatusDto: {
             /** Format: date */
@@ -2628,6 +2650,43 @@ export interface components {
          */
         WithPayLink: components["schemas"]["Booking"] & {
             payLink: string;
+        };
+        DateHold: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            start: string;
+            /**
+             * Format: date
+             * @description exclusive
+             */
+            end: string;
+            /** Format: date-time */
+            until: string;
+        };
+        HoldBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /** @description YYYY-MM-DD */
+            checkIn: string;
+            /** @description YYYY-MM-DD (checkout day, exclusive) */
+            checkOut: string;
+            /** @description The browser tab's secret, 32 to 64 hex characters. Each key has one hold */
+            key: string;
+        };
+        HoldReleaseBody: {
+            /** @description The browser tab's secret, 32 to 64 hex characters. Each key has one hold */
+            key: string;
+        };
+        HoldDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            checkIn: string;
+            /** Format: date */
+            checkOut: string;
+            /** Format: int32 */
+            secondsLeft: number;
         };
     };
     responses: never;
@@ -4781,7 +4840,7 @@ export interface operations {
                     "application/json": components["schemas"]["BookingCreated"];
                 };
             };
-            /** @description Dates unavailable; `data.unavailable` holds fresh ranges */
+            /** @description Dates unavailable; `data.unavailable` holds fresh ranges; DATES_HELD when another visitor is booking them right now */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5232,6 +5291,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    hold_dates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldDto"];
+                };
+            };
+            /** @description DATES_UNAVAILABLE (booked) or DATES_HELD (another visitor is booking them) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    release_hold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldReleaseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
         };

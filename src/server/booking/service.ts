@@ -7,6 +7,7 @@ import { findConflicts, lockPropertyCalendar, type Conflict } from "./availabili
 import { checkStayRules, quote, splitDeposit } from "./rules";
 import { BOOKING_COLS, type BookingRow } from "./model";
 import { insertDetails, type GuestDetails } from "./details";
+import { refuseIfHeld, releaseHold } from "./holds";
 
 // Transactional booking operations. Every write that can make
 // dates unavailable takes the property's advisory lock, re-checks all three availability
@@ -16,6 +17,8 @@ export type NewBooking = {
   propertyId: string; checkIn: string; checkOut: string; guests: number;
   guestName: string; guestEmail: string; guestPhone: string; guestMessage: string | null;
   internalNotes: string | null; guestId: string | null; details: GuestDetails | null;
+  /** The visitor's own 5-minute hold on these dates, if any. */
+  holdKey?: string | null;
 };
 
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
@@ -80,6 +83,7 @@ export async function createBooking(input: NewBooking, source: "WEBSITE" | "ADMI
       await expireStaleHolds(c, input.propertyId);
       const conflicts = await findConflicts(input.propertyId, input.checkIn, input.checkOut, null, c);
       if (conflicts.length) throw unavailableError("Sorry, some of those dates are no longer available. Please choose different dates.", conflicts);
+      if (source === "WEBSITE") await refuseIfHeld(input.propertyId, input.checkIn, input.checkOut, input.holdKey ?? null, c);
       const status = confirm ? "CONFIRMED" : "PENDING_APPROVAL";
       const [deposit, balance] = splitDeposit(price.total, price.nights);
       let booking: BookingRow | null = null;
@@ -101,6 +105,7 @@ export async function createBooking(input: NewBooking, source: "WEBSITE" | "ADMI
       }
       if (!booking) throw new Error("could not allocate a booking reference");
       if (input.details) await insertDetails(c, booking.id, input.details);
+      if (input.holdKey) await releaseHold(input.holdKey, c);
       return booking;
     });
   } catch (e) {

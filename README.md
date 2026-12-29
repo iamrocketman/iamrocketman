@@ -60,6 +60,7 @@ Airbnb fetches /api/ical/{token}.ics
 
 - Stays are `DATE` values in half-open ranges `[check_in, check_out)`. One guest's check-out day can be the next guest's check-in day. "Today" is computed in Asia/Dhaka.
 - A date is **unavailable** if it is covered by a booking that is AWAITING_PAYMENT (until its payment deadline), PAYMENT_SUBMITTED, CONFIRMED or COMPLETED, by an event from an active imported calendar (e.g. Airbnb), or by a manual block. Requests waiting for approval do **not** hold dates. Many guests can request the same dates, and only one can be approved.
+- **5-minute hold while booking:** choosing dates on an apartment page keeps them for that visitor for 5 minutes (`HOLD_MINUTES` in `src/server/booking/holds.ts`) and starts a countdown on the form. Meanwhile other visitors cannot choose or request those nights, and guests cannot move a booking onto them. When the time is up the dates are free again; nothing has to run for that. Each browser tab has one hold, reloading does not restart the clock, and sending the request or clearing the dates ends it. Holds never block the host in Admin and are not exported to Airbnb.
 - Every write that could create an overlap opens a transaction and takes `pg_advisory_xact_lock` for that property. It then re-checks all three sources and only then writes.
 - **Database backstop:** a PostgreSQL `EXCLUDE USING gist (property_id WITH =, daterange(check_in, check_out, '[)') WITH &&) WHERE status IN ('CONFIRMED','COMPLETED')` constraint. Even a bug or a manual SQL insert cannot create two overlapping confirmed bookings. That violation returns HTTP 409 `DATES_UNAVAILABLE`.
 - Before an admin confirms a request, the property's Airbnb calendars are re-imported if they are older than 5 minutes. A guest request triggers the same refresh after 30 minutes.
@@ -160,6 +161,7 @@ Migrations are in `db/migrations/` and are applied with `npm run db:migrate` (re
 | `payments` | Per booking: kind (DEPOSIT / BALANCE / OTHER), method, amount, unique TrxID, sender number, review (SUBMITTED / VERIFIED / REJECTED) and who verified it. Only VERIFIED rows count as paid |
 | `external_calendars`, `external_calendar_events`, `calendar_sync_logs` | iCal feeds, imported events (unique per calendar and UID) and sync history |
 | `blocked_dates` | Manual blocks (exported to Airbnb) |
+| `date_holds` | Dates a visitor is booking right now: property, dates, hashed browser key, expiry (5 minutes) |
 | `reviews` | Genuine guest reviews added by the owner; only published ones are shown |
 | `audit_logs` | Logins and every admin change |
 | `wallet_receipts` | Money the wallets' SMS say arrived: TrxID, wallet, amount, payer |
