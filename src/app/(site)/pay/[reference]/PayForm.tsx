@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Download, Loader2, Send, TicketPercent, X } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { api, ClientApiError, type Schemas } from "@/lib/client";
 import { formatBDT } from "@/lib/pricing";
 
@@ -124,6 +125,7 @@ export function PayForm({ info: initial, token }: { info: PayInfo; token: string
       await api(`/api/pay/${encodeURIComponent(info.reference)}`, {
         json: { t: token || undefined, method, senderNumber: String(f.get("senderNumber") ?? ""), trxId: String(f.get("trxId") ?? "") },
       });
+      track("payment_submitted", { method });
       window.location.reload();
     } catch (err) {
       if (err instanceof ClientApiError) {

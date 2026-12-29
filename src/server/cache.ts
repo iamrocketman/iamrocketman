@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { databaseDown } from "./errors";
+import { report } from "./report";
 
 // What the public pages show is read from Vercel's data cache instead of waking the database
 // on every visit. Two tags:
@@ -40,6 +41,7 @@ export async function orSaved<T>(read: Promise<T>, saved: () => T | null | undef
   } catch (e) {
     const copy = databaseDown(e) ? saved() : null;
     if (copy == null) throw e;
+    report("saved-copy", e);
     console.error("database unavailable, using the saved copy:", e instanceof Error ? e.message : e);
     return copy;
   }

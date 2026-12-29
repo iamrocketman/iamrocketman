@@ -1,4 +1,5 @@
 import "server-only";
+import { report } from "./report";
 import { query, queryOne, tx } from "./db";
 import { newToken } from "./auth";
 import { config } from "./env";
@@ -85,6 +86,7 @@ export async function verifyBySms(trxId: string): Promise<boolean> {
     }
   } catch (e) {
     // Handled by the host a moment ago, or the dates are gone: the host decides. Never fail the caller.
+    if (!(e instanceof ApiError)) report("sms-payment", e);
     if (!(e instanceof ApiError)) console.error("automatic payment check failed:", e instanceof Error ? e.message : e);
   }
   return false;

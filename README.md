@@ -186,6 +186,9 @@ Set these in `.env.local` for development (see `.env.example`) and in the Vercel
 | `ADMIN_NOTIFY_EMAILS` | | Comma-separated host addresses for new requests and payments to verify (added to the address in Admin → Settings). `ADMIN_NOTIFICATION_EMAIL` is the older single-address form |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | prod | Web Push keys for admin notifications. Create once with `npm run vapid-keys`. Changing the pair means every device has to turn notifications on again. Without them push is off and email still works |
 | `CRON_SECRET` | ✓ prod | Protects `/api/cron/daily`; Vercel Cron sends it automatically. Without it the cron route refuses to run |
+| `NEXT_PUBLIC_SENTRY_DSN` | | Turns on error reports to [Sentry](https://sentry.io). Errors only: no request bodies, cookies, IP addresses or recordings (`src/lib/sentry-options.ts`) |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | | Optional, build time: upload source maps so reports show the real file and line |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | | Turns on visitor statistics in [PostHog](https://posthog.com) for the guest pages: page views, dates picked, bookings, payments, WhatsApp taps. No cookies. The host must match the project's region (`https://us.i.posthog.com`, the default, or `https://eu.i.posthog.com`) |
 | `DB_MAX_CONNECTIONS` | | Connections per server instance, default 5 |
 
 ## Local development

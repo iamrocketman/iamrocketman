@@ -1,4 +1,5 @@
 import "server-only";
+import { report } from "../report";
 import { query, queryOne, pool } from "../db";
 import type { Db } from "../db";
 import { deliverEmail, deliverPush, type Outcome } from "./mailer";
@@ -141,6 +142,7 @@ async function attempt(c: Claimed) {
       case "failed": {
         const why = [...outcome.why].slice(0, 300).join("");
         if (c.attempts >= MAX_ATTEMPTS) {
+          report("notification", new Error(`${c.kind} ${c.channel} failed for good`));
           console.error(`notification failed for good: ${c.kind} ${c.channel}: ${why}`);
           await query(finish("status = 'DEAD', last_error = $2"), [c.id, why]);
           if (!c.is_alert) {

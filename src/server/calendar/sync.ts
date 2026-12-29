@@ -1,6 +1,7 @@
 import "server-only";
 import { query, queryOne, tx } from "../db";
 import { datesChanged } from "../cache";
+import { report } from "../report";
 import { addDays, now, parseTz, rangesOverlap, todayIn } from "../dates";
 import { HELD_STATUSES } from "../booking/rules";
 import { lockPropertyCalendar } from "../booking/availability";
@@ -56,6 +57,7 @@ export async function syncCalendar(calendarId: string, trigger: string): Promise
     return { calendarId, ok: true, added: r.added, updated: r.updated, removed: r.removed, conflicts: r.conflicts, message };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
+    report("airbnb-sync", e);
     console.warn("calendar sync failed:", cal.id, message);
     await query("UPDATE external_calendars SET last_sync_at = $2, last_error = $3 WHERE id = $1", [cal.id, startedAt, message]).catch(() => {});
     await log(cal.id, trigger, false, message, { added: 0, updated: 0, removed: 0, conflicts: 0 }, startedAt);

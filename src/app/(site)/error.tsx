@@ -1,12 +1,17 @@
 "use client";
 
+import { useEffect } from "react";
 import { MessageCircle } from "lucide-react";
+import { reportClientError } from "@/lib/report-client";
 import { whatsappLink } from "@/lib/whatsapp";
 
 // The host's number is written here because Admin's settings may be what could not be loaded.
 const HOST = "8801572900848";
 
-export default function SiteError({ reset }: { error: Error; reset: () => void }) {
+export default function SiteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    if (!error.digest) reportClientError(error); // with a digest: a server error, already reported there
+  }, [error]);
   return (
     <div className="container-page py-24 text-center">
       <p className="eyebrow">Sorry</p>

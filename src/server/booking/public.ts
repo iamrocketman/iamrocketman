@@ -1,6 +1,7 @@
 import "server-only";
 import { addDays, todayIn } from "../dates";
 import { cached, DATES_TAG } from "../cache";
+import { report } from "../report";
 import { unavailableRanges, type DateRange } from "./availability";
 
 /** How far ahead the public calendar goes. */
@@ -34,6 +35,7 @@ function readDates(propertyId: string, tz: string): Promise<Copy> {
       return { from, unavailable: await unavailableRanges(propertyId, from, addDays(from, PUBLIC_DAYS)), checkedAt };
     } catch (e) {
       restUntil = Date.now() + REST_MS;
+      report("dates", e);
       console.error("could not read dates:", e instanceof Error ? e.message : e);
       throw e;
     } finally {

@@ -1,4 +1,5 @@
 import "server-only";
+import { report } from "./report";
 
 /** One error contract for the whole API: `{ code, message, field?, errors?, data? }`. */
 export class ApiError extends Error {
@@ -60,9 +61,11 @@ export function toApiError(e: unknown): ApiError {
   if (code === "23505") return new ApiError(409, "DUPLICATE", "A record with that value already exists");
   if (code === "23503") return new ApiError(409, "IN_USE", "This record is referenced by other data");
   if (databaseDown(e)) {
+    report("database", e);
     console.error("database unavailable:", typeof code === "string" ? code : "", e instanceof Error ? e.message : String(e));
     return new ApiError(503, "UNAVAILABLE", "Our booking system can't be reached right now. Please try again in a few minutes, or message us on WhatsApp.");
   }
+  report("api", e);
   // Log the message only (no parameters or connection strings).
   console.error("internal error:", typeof code === "string" ? `sqlstate ${code}` : "", e instanceof Error ? e.message : String(e));
   return new ApiError(500, "INTERNAL", "Something went wrong. Please try again.");

@@ -4,6 +4,7 @@ import { query, pool } from "./db";
 import { now as clockNow, todayIn, DEFAULT_TZ } from "./dates";
 import { audit, rateLimit } from "./security";
 import { config } from "./env";
+import { report } from "./report";
 import { BOOKING_COLS, type BookingRow } from "./booking/model";
 import { HELD_STATUSES } from "./booking/rules";
 import { expireStaleHolds, expireUnansweredRequests, autoComplete } from "./booking/service";
@@ -54,6 +55,7 @@ export async function tick() {
   try {
     await run();
   } catch (e) {
+    report("reminders", e);
     console.warn("reminder checks failed:", e instanceof Error ? e.message : "");
   }
   await runDue(200);

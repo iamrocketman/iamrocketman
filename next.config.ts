@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -40,4 +41,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Only with a token: uploads source maps so Sentry shows the real file and line. A failed upload never stops a deploy.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      silent: true,
+      telemetry: false,
+      errorHandler: (e) => console.warn("Sentry source maps were not uploaded:", e.message),
+    })
+  : nextConfig;

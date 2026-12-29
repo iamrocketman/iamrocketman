@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2, Loader2, MessageCircle, UserRound } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { api, ClientApiError, type Schemas } from "@/lib/client";
 import { formatDate, isValidISODate, nightsBetween, type ISODate } from "@/lib/dates";
 import { formatBDT } from "@/lib/pricing";
@@ -55,6 +56,9 @@ export function BookingWidget({
   // `known: false`: the booked dates could not be read, so no calendar is shown (never "all free").
   const [dates, setDates] = useState({ known: availability.known, stale: availability.stale, checkedAt: availability.checkedAt });
   const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    if (!availability.known) track("dates_unknown_shown", { apartment: p.slug });
+  }, [availability.known, p.slug]);
   async function checkDates() {
     setChecking(true);
     try {
@@ -132,8 +136,10 @@ export function BookingWidget({
           website: str("website") || null,
         },
       });
+      track("booking_requested", { apartment: p.slug, nights: r.nights, guests: r.guests, total: r.totalAmount });
       setState({ status: "success", reference: r.reference, checkIn: r.checkIn, checkOut: r.checkOut, nights: r.nights, guests: r.guests, total: r.totalAmount, deposit: r.depositAmount, balance: r.balanceAmount, email: str("guestEmail") });
     } catch (err) {
+      track("booking_failed", { apartment: p.slug, reason: err instanceof ClientApiError ? err.code : "ERROR" });
       if (err instanceof ClientApiError) {
         const fresh = (err.data as { unavailable?: Range[] } | undefined)?.unavailable;
         if (err.code === "DATES_UNAVAILABLE" && fresh) {
@@ -289,7 +295,10 @@ export function BookingWidget({
                 onChange={(a, b) => {
                   setCheckIn(a);
                   setCheckOut(b);
-                  if (a && b) setShowCal(false);
+                  if (a && b) {
+                    setShowCal(false);
+                    track("dates_selected", { apartment: p.slug, nights: nightsBetween(a, b) });
+                  }
                 }}
               />
             </div>
